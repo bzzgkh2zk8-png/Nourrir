@@ -1,4 +1,4 @@
-# Mise en place
+# NOURRIR
 
 Appli de cuisine en français (recettes, ingrédients, budget, plan de semaine). Web statique, sans build, installable (PWA) et utilisable hors ligne.
 
@@ -15,3 +15,11 @@ Après modification, incrémenter `V` dans `sw.js` pour que les téléphones rec
 
 ## Crédits
 Textes de l'encyclopédie issus de Wikipédia, sous licence CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.fr).
+
+## Contenu (v2)
+- `alim.json` + `alim_extra.json` : ~4 700 aliments (le second fichier est généré par `pipeline_extra/build_extra.py` depuis `pipeline_extra/foods.txt`).
+- `search.js` : moteur de recherche (accents, multi-mots, synonymes, fautes légères), utilisé partout.
+- `arch_src.js`, `arch1.js`, `arch2.js`, `arch_subs.js` : Archéologie expérimentale (recettes, sources, substituts).
+- `quiz.js` : quiz de culture culinaire.
+- Thèmes : Nuit, Papier, Ardoise, Terre, Sauge (variables CSS dans `index.html`).
+- Les références d'archéologie expérimentale sont citées au niveau de l'ouvrage, de mémoire : à recouper avec l'édition citée.

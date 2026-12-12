@@ -16,7 +16,7 @@ let CAT = null, CATERR = false; const CATBY = {}, CH = {}, REFBACK = {};
 const REFMAP = window.REFMAP || {}; Object.keys(REFMAP).forEach(k => { if (!REFBACK[REFMAP[k]]) REFBACK[REFMAP[k]] = k; });
 function registerCat(id) { const c = S.cat && S.cat[id]; if (!c) return; byId[id] = { id, n: c.n, c: c.g || "Répertoire", u: c.u, pl: c.u === "pc" ? "pièce" : undefined, pr: c.pr, cat: 1, m: "*", p: [0,0,0,0,0,0,0] }; }
 function FIRSTL(s) { const c = norm(s).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; }
-function loadCat() { (window.__ALIM ? Promise.resolve(window.__ALIM) : fetch("alim.json").then(r => r.json())).then(j => { CAT = j;
+function loadCat() { Promise.all([(window.__ALIM ? Promise.resolve(window.__ALIM) : fetch("alim.json").then(r => r.json())), fetch("alim_extra.json").then(r => r.ok ? r.json() : []).catch(() => [])]).then(([j, ex]) => { if (ex && ex.length && !j.__merged) { j.items = j.items.concat(ex); j.__merged = 1; } CAT = j;
   j.items.forEach(x => { CATBY[x.i] = x; x._n = norm(x.n + " " + Object.values(x.t || {}).join(" ")); x._l = FIRSTL(x.n); (x.p || []).forEach(p => { (CH[p] = CH[p] || []).push(x.i); }); });
   Object.keys(CH).forEach(k => CH[k].sort((a, b) => CATBY[a].n.localeCompare(CATBY[b].n, "fr")));
   render(true); }).catch(() => { CATERR = true; render(true); }); }
@@ -93,14 +93,16 @@ function spark(h) {
 }
 
 /* ───── navigation ───── */
-const PAGES = [["accueil", "Accueil", "Accueil"], ["repertoire", "Ingrédients", "Fiches"], ["recettes", "Recettes", "Recettes"], ["assistant", "J'ai ça chez moi", "Assistant"], ["courses", "Courses Carrefour", "Courses"], ["plats", "Plats du monde", "Plats"], ["decouvrir", "Découvrir", "Découvrir"], ["carnet", "Carnet", "Carnet"], ["atelier", "Atelier", "Atelier"], ["cuisson", "Cuisson", "Cuisson"], ["prix", "Prix", "Prix"], ["budget", "Budget", "Budget"]];
+const PAGES = [["accueil", "Accueil", "Accueil"], ["repertoire", "Ingrédients", "Fiches"], ["recettes", "Recettes", "Recettes"], ["assistant", "J'ai ça chez moi", "Assistant"], ["courses", "Courses Carrefour", "Courses"], ["plats", "Plats du monde", "Plats"], ["decouvrir", "Découvrir", "Découvrir"], ["carnet", "Carnet", "Carnet"], ["archeo", "Archéologie expérimentale", "Archéo"], ["cuisson", "Cuisson", "Cuisson"], ["prix", "Prix", "Prix"], ["budget", "Budget", "Budget"]];
 function route() { const h = location.hash.slice(1) || "accueil";
   if (h === "catalogue") return { k: "catalogue" };
   if (h.startsWith("aliment-")) return { k: "aliment", id: h.slice(8) };
   if (h.startsWith("fiche-")) return { k: "fiche", id: h.slice(6) };
   if (h.startsWith("recette-")) return { k: "recette", id: h.slice(8) };
+  if (h === "fiches") return { k: "fiches" }; if (h === "atelier") return { k: "atelier" };
+  if (h.startsWith("archeo-")) return { k: "archeofiche", id: h.slice(7) };
   return { k: PAGES.some(p => p[0] === h) ? h : "accueil" }; }
-function activeNav(r) { return (r.k === "fiche" || r.k === "catalogue" || r.k === "aliment") ? "repertoire" : r.k === "recette" ? "recettes" : r.k; }
+function activeNav(r) { return (r.k === "atelier" || r.k === "archeofiche") ? "archeo" : (r.k === "fiche" || r.k === "fiches" || r.k === "catalogue" || r.k === "aliment") ? "repertoire" : r.k === "recette" ? "recettes" : r.k; }
 function chrome() {
   const r = route(), a = activeNav(r);
   const counts = { plats: (window.FICHES || []).length, repertoire: CAT ? CAT.items.length : ING.length, recettes: allRec().length, carnet: Object.keys(S.fav).length + S.notes.length, cuisson: S.tools.length, prix: ING.filter(x => needsCheck(x.id)).length, budget: S.plan.length };
@@ -112,13 +114,13 @@ function chrome() {
 let lastKey = "";
 function render(keepScroll) {
   const r = route(); let h = "";
-  try { h = ({ accueil: vHome, repertoire: vRep, recettes: vRecs, assistant: vAssistant, courses: vCourses, plats: vPlats, decouvrir: vDecouvrir, carnet: vCarnet, atelier: vAtelier, cuisson: vCuisson, prix: vPrix, budget: vBudget, fiche: vFiche, recette: vRecette, catalogue: vCatalogue, aliment: vAliment })[r.k](r); }
+  try { h = ({ accueil: vHome, repertoire: vCatalogue, fiches: vRep, recettes: vRecs, assistant: vAssistant, courses: vCourses, plats: vPlats, decouvrir: vDecouvrir, carnet: vCarnet, atelier: vAtelier, archeo: vArcheo, archeofiche: vArcheoFiche, cuisson: vCuisson, prix: vPrix, budget: vBudget, fiche: vFiche, recette: vRecette, catalogue: vCatalogue, aliment: vAliment })[r.k](r); }
   catch (e) { h = `<div class="empty">Une erreur s'est produite à l'affichage : ${esc(e.message)}</div>`; }
   const v = $("#view"); v.innerHTML = h; chrome();
   const key = r.k + (r.id || "");
   if (key !== lastKey) { v.classList.remove("enter"); void v.offsetWidth; v.classList.add("enter"); if (!keepScroll) window.scrollTo(0, 0); }
   lastKey = key;
-  document.title = ({ accueil: "Mise en place", repertoire: "Ingrédients · Mise en place", recettes: "Recettes · Mise en place", decouvrir: "Découvrir · Mise en place", carnet: "Carnet · Mise en place", atelier: "Atelier · Mise en place", cuisson: "Cuisson · Mise en place", prix: "Prix · Mise en place", budget: "Budget · Mise en place" })[r.k] || (r.k === "catalogue" ? "Répertoire complet · Mise en place" : r.k === "aliment" && CATBY[r.id] ? CATBY[r.id].n + " · Mise en place" : r.k === "fiche" && byId[r.id] ? byId[r.id].n + " · Mise en place" : (recById(r.id) ? recById(r.id).n + " · Mise en place" : "Mise en place"));
+  document.title = ({ accueil: "NOURRIR", repertoire: "Ingrédients · NOURRIR", recettes: "Recettes · NOURRIR", decouvrir: "Découvrir · NOURRIR", carnet: "Carnet · NOURRIR", archeo: "Archéologie expérimentale · NOURRIR", atelier: "Composer une recette · NOURRIR", cuisson: "Cuisson · NOURRIR", prix: "Prix · NOURRIR", budget: "Budget · NOURRIR" })[r.k] || (r.k === "archeofiche" && (window.ARCH || []).find(a => a.id === r.id) ? (window.ARCH.find(a => a.id === r.id).n + " · NOURRIR") : r.k === "catalogue" ? "Répertoire complet · NOURRIR" : r.k === "aliment" && CATBY[r.id] ? CATBY[r.id].n + " · NOURRIR" : r.k === "fiche" && byId[r.id] ? byId[r.id].n + " · NOURRIR" : (recById(r.id) ? recById(r.id).n + " · NOURRIR" : "NOURRIR"));
 }
 const head = (num, label, title, lead, extra) => `<div class="head"><div><div class="eyebrow"><b>§ ${num}</b><span>${label}</span></div><h1 class="h1">${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ""}</div>${extra || ""}</div>`;
 
@@ -141,7 +143,7 @@ function vHome() {
     <p class="lead">Des ingrédients avec leur histoire et leur goût, des recettes sûres, des régimes, et un budget qui se calcule tout seul.</p></div>
     <div class="quick"><a href="#repertoire"><span class="qe">🥕</span><b>Ingrédients</b><span>${ING.length} fiches · ${CAT ? nf(CAT.items.length, 0) : "…"} au répertoire</span></a><a href="#recettes"><span class="qe">🍳</span><b>Recettes</b><span>${allRec().length} au catalogue</span></a><a href="#decouvrir"><span class="qe">🎯</span><b>Découvrir</b><span>Quiz, hasard, frigo</span></a></div></div>
   <div class="lab" style="margin:6px 0 10px">Explorer par catégorie</div>
-  <div class="tiles">${CATLIST.map(c => `<button type="button" class="tile" style="--c:${COLOR(c)}" data-act="gocat" data-v="${esc(c)}"><span class="te">${CATEMO(c)}</span><b>${esc(c)}</b><span class="mono">${ING.filter(i => i.c === c).length}</span></button>`).join("")}</div>
+  <div class="tiles">${CAT ? CAT.groups.map((g, gi) => { const n = CAT.items.filter(x => x.g === gi && x.c).length; return n ? `<button type="button" class="tile" style="--c:${GCOL(gi)}" data-act="gogrp" data-v="${esc(g)}"><span class="te">${GEMO(gi)}</span><b>${esc(g)}</b><span class="mono">${nf(n, 0)}</span></button>` : ""; }).join("") : CATLIST.map(c => `<button type="button" class="tile" style="--c:${COLOR(c)}" data-act="gocat" data-v="${esc(c)}"><span class="te">${CATEMO(c)}</span><b>${esc(c)}</b><span class="mono">${ING.filter(i => i.c === c).length}</span></button>`).join("")}</div>
   <div class="lab" style="margin:22px 0 10px">Manger selon ton régime</div>
   <div class="tiles dt">${DIETS.map(d => `<button type="button" class="tile" style="--c:#7C5CFF" data-act="godiet" data-v="${d.id}"><span class="te">${DEMO[d.id]}</span><b>${esc(d.n)}</b><span class="mono">${allRec().filter(r => recDiets(r).includes(d.id)).length}</span></button>`).join("")}</div>
   ${deskCard()}
@@ -172,11 +174,11 @@ function ingCard(x) {
   <div class="foot"><div class="pr">${eur(price(x.id))}<small>${unitLabel(x)}</small></div><span class="muted" style="font-size:12px">${esc((x.ar || []).slice(0, 2).join(", "))}</span></div></a>`;
 }
 function repList() {
-  let l = ING.filter(x => (F.fcat === "Tous" || x.c === F.fcat) && (!F.fseason || inSeason(x.m)) && (!F.fq || norm(x.n + " " + x.c + " " + (x.ar || []).join(" ")).includes(norm(F.fq))));
+  let l = ING.filter(x => (F.fcat === "Tous" || x.c === F.fcat) && (!F.fseason || inSeason(x.m)) && (!F.fq || NSearch.test(NSearch.prep(F.fq), NSearch.N(x.n + " " + x.c + " " + (x.ar || []).join(" ")))));
   if (F.fsort === "az") l = l.slice().sort((a, b) => a.n.localeCompare(b.n, "fr")); else if (F.fsort === "pu") l = l.slice().sort((a, b) => price(a.id) - price(b.id)); else if (F.fsort === "pd") l = l.slice().sort((a, b) => price(b.id) - price(a.id));
   return l.length ? `<div class="grid gauto">${l.map(ingCard).join("")}</div>` : '<div class="empty">Aucun ingrédient ne correspond à ces filtres.</div>';
 }
-function seg(a) { return `<div class="seg"><a href="#repertoire" class="${a === "d" ? "on" : ""}">Fiches détaillées <b>${ING.length}</b></a><a href="#catalogue" class="${a === "c" ? "on" : ""}">Répertoire complet <b>${CAT ? nf(CAT.items.length, 0) : "…"}</b></a></div>`; }
+function seg(a) { return `<div class="seg"><a href="#repertoire" class="${a === "c" ? "on" : ""}">Tous les aliments <b>${CAT ? nf(CAT.items.length, 0) : "…"}</b></a><a href="#fiches" class="${a === "d" ? "on" : ""}">Fiches détaillées <b>${ING.length}</b></a></div>`; }
 function vRep() {
   return seg("d") + head("02", "Répertoire", "Ingrédients", `${ING.length} fiches techniques. Histoire, profil de goût, conservation, sécurité, prix. Les produits industriels sont des suggestions. Pour chercher parmi tous les aliments, ouvre le répertoire complet.`) +
   `<div class="bar"><input class="in" id="fq" data-in="fq" type="search" placeholder="Filtrer par nom ou arôme" value="${esc(F.fq)}" aria-label="Filtrer"><select class="in" data-in="fsort" style="max-width:190px" aria-label="Tri"><option value="az"${F.fsort === "az" ? " selected" : ""}>A → Z</option><option value="pu"${F.fsort === "pu" ? " selected" : ""}>Prix croissant</option><option value="pd"${F.fsort === "pd" ? " selected" : ""}>Prix décroissant</option></select>
@@ -235,19 +237,21 @@ async function wikiFetch(key, q, name) {
 
 /* ───── RÉPERTOIRE COMPLET ───── */
 const MLET = ["J","F","M","A","M","J","J","A","S","O","N","D"];
-function catFiltered() { const mo = new Date().getMonth() + 1, q = norm(F.cq.trim());
-  return CAT.items.filter(x => (F.cvar || x.c) && (F.cg === "Tous" || CAT.groups[x.g] === F.cg) && (!F.cseason || (x.m && x.m.includes(mo))) && (!F.cveg || x.T === 1 || x.V === 1) && (!F.cvegan || x.V === 1) && (!F.cl || x._l === F.cl) && (!q || x._n.includes(q))); }
+function catFiltered() { const mo = new Date().getMonth() + 1, P = NSearch.prep(F.cq || ""), has = P.length > 0;
+  const l = CAT.items.filter(x => (F.cvar || x.c || has) && (F.cg === "Tous" || CAT.groups[x.g] === F.cg) && (!F.cseason || (x.m && x.m.includes(mo))) && (!F.cveg || x.T === 1 || x.V === 1) && (!F.cvegan || x.V === 1) && (!F.cl || x._l === F.cl));
+  if (!has) return l;
+  return l.map(x => [x, NSearch.score(P, x._ns || (x._ns = NSearch.N(x.n + " " + Object.values(x.t || {}).join(" "))), x._nn || (x._nn = NSearch.N(x.n)))]).filter(a => a[1] > 0 && (F.cvar || a[0].c || a[1] >= 4)).sort((a, b) => b[1] - a[1] || (a[0].c ? 0 : 1) - (b[0].c ? 0 : 1)).map(a => a[0]); }
 function catRow(x) { const mo = new Date().getMonth() + 1, ins = x.m && x.m.includes(mo);
   return `<a class="alim" href="#aliment-${x.i}" style="--c:${GCOL(x.g)}"><span class="em">${EMO(x)}</span><span class="nm">${esc(x.n)}</span><span class="gr">${esc(CAT.groups[x.g])}</span>${ins ? '<span class="tag good">De saison</span>' : ""}${S.cat[x.i] ? `<span class="mono pr">${eur(price(x.i))}</span>` : ""}</a>`; }
 function catRes() { const l = catFiltered(), sh = l.slice(0, F.cshow);
   return `<p class="muted mono" style="font-size:12px;margin:0 0 12px">${nf(l.length, 0)} aliment${l.length > 1 ? "s" : ""}</p>` + (sh.length ? `<div class="alimgrid">${sh.map(catRow).join("")}</div>` : '<div class="empty">Aucun aliment ne correspond. Essaie d\'activer « Inclure les variantes ».</div>') +
     (l.length > sh.length ? `<div style="text-align:center;margin-top:18px"><button type="button" class="btn ghost" data-act="cmore">Afficher plus (${nf(l.length - sh.length, 0)} restants)</button></div>` : ""); }
 function vCatalogue() {
-  const h = head("02", "Répertoire complet", "Tous les aliments", "Base ouverte d'ingrédients (Open Food Facts), sans les additifs. Par défaut, les aliments de base ; les variantes (préparations, qualités, formes) s'ajoutent avec l'interrupteur.");
+  const h = head("02", "Répertoire", "Tous les aliments", "Fruits, légumes, viandes, poissons, fromages, épices, boissons… du monde entier. Par défaut, les aliments de base ; les variantes (préparations, qualités, formes) s'ajoutent avec l'interrupteur.");
   if (CATERR) return seg("c") + h + '<div class="empty">Le répertoire n\'a pas pu être chargé. Recharge la page.</div>';
   if (!CAT) return seg("c") + h + '<div class="empty">Chargement du répertoire…</div>';
   const letters = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","#"];
-  return seg("c") + h + `<div class="bar"><input class="in" id="cq" data-in="cq" type="search" placeholder="Chercher un aliment, dans plusieurs langues" value="${esc(F.cq)}" aria-label="Chercher">
+  return seg("c") + h + `<div class="bar"><input class="in" id="cq" data-in="cq" type="search" placeholder="Chercher un aliment (fr, en, es…)" value="${esc(F.cq)}" aria-label="Chercher">
   <button type="button" class="chip${F.cseason ? " on" : ""}" data-act="cseason">De saison</button><button type="button" class="chip${F.cveg ? " on" : ""}" data-act="cveg">Végétarien</button><button type="button" class="chip${F.cvegan ? " on" : ""}" data-act="cvegan">Vegan</button><button type="button" class="chip${F.cvar ? " on" : ""}" data-act="cvar">Inclure les variantes</button></div>
   <div class="chips" style="margin-bottom:12px">${["Tous"].concat(CAT.groups.filter(g => CAT.items.some(x => CAT.groups[x.g] === g))).map(g => `<button type="button" class="chip${F.cg === g ? " on" : ""}" data-act="cg" data-v="${esc(g)}">${esc(g)}</button>`).join("")}</div>
   <div class="letters"><button type="button" class="${F.cl ? "" : "on"}" data-act="cl" data-v="">Tout</button>${letters.map(c => `<button type="button" class="${F.cl === c ? "on" : ""}" data-act="cl" data-v="${c}">${c}</button>`).join("")}</div>
@@ -430,7 +434,7 @@ function vCourses() {
   const store = `<div class="card" style="margin-bottom:18px"><div class="lab" style="margin-bottom:8px">1 · Ton magasin (retrait drive)</div><div class="row" style="gap:10px"><input class="in" data-in="ccity" placeholder="Ville ou code postal" value="${esc(c.city)}" style="max-width:260px"><button type="button" class="btn" data-act="cstore"${c.busy ? " disabled" : ""}>${c.busy === "store" ? "Recherche…" : "Chercher"}</button></div>${stores}${st ? `<p style="margin:12px 0 0"><b>Choisi :</b> ${esc(st.name)} · ${esc(st.city)}</p>` : ""}</div>`;
   const rows = list.map(([id, q]) => { const x = byId[id], r = c.res[id]; if (!x) return ""; const o = r && r.opts[r.sel]; const qs = (x.u === "pc" ? Math.ceil(q) + " pièce(s)" : q >= 1000 ? (q / 1000).toFixed(2).replace(".", ",") + " " + (x.u === "L" ? "L" : "kg") : Math.round(q) + (x.u === "L" ? " mL" : " g"));
     return `<tr><td>${esc(x.n)}<div class="muted" style="font-size:12px">besoin : ${esc(qs)}</div></td><td>${r ? r.opts.length ? `<select class="in" data-in="cprod" data-id="${esc(id)}" style="max-width:340px">${r.opts.map((p, i) => `<option value="${i}"${i === r.sel ? " selected" : ""}>${esc(p.name)} · ${String(p.price).replace(".", ",")} €${p.unit != null ? " · " + String(p.unit).replace(".", ",") + " €/kg-L" : ""}</option>`).join("")}</select>` : `<span class="muted">${r.err ? "erreur" : "aucun produit lu"}</span>` : '<span class="muted">—</span>'}</td><td class="r">${o ? `<input class="in" type="number" min="1" max="99" value="${r.qty}" data-in="cqty" data-id="${esc(id)}" style="width:64px">` : ""}</td></tr>`; }).join("");
-  const freeBox = `<div class="card" style="margin-top:18px"><div class="lab" style="margin-bottom:8px">Chercher n'importe quel produit du magasin</div><div class="row" style="gap:10px"><input class="in" data-in="cq" placeholder="Ex. yaourt grec, riz, lessive, café" value="${esc(c.q)}" style="max-width:320px"><button type="button" class="btn" data-act="cfree"${!st || c.busy ? " disabled" : ""}>${c.busy === "free" ? "Recherche…" : "Chercher"}</button></div>${c.qres ? c.qres.length ? `<div class="grid gauto" style="margin-top:14px">${c.qres.map((p, i) => `<div class="card" style="gap:6px"><b style="font-size:14px">${esc(p.name)}</b><span class="mono">${String(p.price).replace(".", ",")} €${p.unit != null ? " · " + String(p.unit).replace(".", ",") + " €/kg-L" : ""}</span><button type="button" class="btn sm" data-act="cfadd" data-v="${i}">Ajouter à ma sélection</button></div>`).join("")}</div>` : '<p class="muted" style="margin:12px 0 0">Aucun produit lu pour cette recherche.</p>' : ""}${c.free.length ? `<div class="sec"><h3 style="font-size:20px">Ma sélection libre</h3><div class="tw"><table class="t"><tbody>${c.free.map((f, i) => `<tr><td>${esc(f.name)}</td><td class="r mono">${String(f.price).replace(".", ",")} €</td><td class="r"><input class="in" type="number" min="1" max="99" value="${f.qty}" data-in="cfq" data-v="${i}" style="width:64px"></td><td class="r"><button type="button" class="btn ghost sm" data-act="cfdel" data-v="${i}">×</button></td></tr>`).join("")}</tbody></table></div></div>` : ""}</div>`;
+  const freeBox = `<div class="card" style="margin-top:18px"><div class="lab" style="margin-bottom:8px">Chercher n'importe quel produit du magasin</div><div class="row" style="gap:10px"><input class="in" data-in="crq" placeholder="Ex. yaourt grec, riz, lessive, café" value="${esc(c.q)}" style="max-width:320px"><button type="button" class="btn" data-act="cfree"${!st || c.busy ? " disabled" : ""}>${c.busy === "free" ? "Recherche…" : "Chercher"}</button></div>${c.qres ? c.qres.length ? `<div class="grid gauto" style="margin-top:14px">${c.qres.map((p, i) => `<div class="card" style="gap:6px"><b style="font-size:14px">${esc(p.name)}</b><span class="mono">${String(p.price).replace(".", ",")} €${p.unit != null ? " · " + String(p.unit).replace(".", ",") + " €/kg-L" : ""}</span><button type="button" class="btn sm" data-act="cfadd" data-v="${i}">Ajouter à ma sélection</button></div>`).join("")}</div>` : '<p class="muted" style="margin:12px 0 0">Aucun produit lu pour cette recherche.</p>' : ""}${c.free.length ? `<div class="sec"><h3 style="font-size:20px">Ma sélection libre</h3><div class="tw"><table class="t"><tbody>${c.free.map((f, i) => `<tr><td>${esc(f.name)}</td><td class="r mono">${String(f.price).replace(".", ",")} €</td><td class="r"><input class="in" type="number" min="1" max="99" value="${f.qty}" data-in="cfq" data-v="${i}" style="width:64px"></td><td class="r"><button type="button" class="btn ghost sm" data-act="cfdel" data-v="${i}">×</button></td></tr>`).join("")}</tbody></table></div></div>` : ""}</div>`;
   const have = Object.values(c.res).some(r => r.opts.length) || c.free.length, tot = Object.values(c.res).reduce((s, r) => s + (r.opts[r.sel] ? r.opts[r.sel].price * (r.qty | 0 || 1) : 0), 0) + c.free.reduce((s, f) => s + f.price * (f.qty | 0 || 1), 0);
   const body = !list.length ? '<div class="empty">Ton plan de la semaine est vide. Ajoute des recettes dans Budget, ou cherche directement des produits ci-dessous.</div>' : `<div class="card"><div class="lab" style="margin-bottom:8px">2 · Prix et produits</div><div class="row" style="gap:10px;margin-bottom:12px"><button type="button" class="btn acc" data-act="cprices"${!st || c.busy ? " disabled" : ""}>${c.busy === "prices" ? "Recherche " + (c.done || 0) + "/" + list.length + "…" : "Chercher les prix de ma liste"}</button>${have ? '<button type="button" class="btn" data-act="cuse">Utiliser ces prix dans l\'appli</button>' : ""}</div><div class="tw"><table class="t"><tbody>${rows}</tbody></table></div>${have ? `<p style="margin:14px 0 0"><b>Total des produits choisis : ${eur(tot)}</b> <span class="muted">(un exemplaire de chaque, ajuste les quantités)</span></p><div class="row" style="margin-top:12px"><button type="button" class="btn acc" data-act="cadd"${c.busy ? " disabled" : ""}>${c.busy === "add" ? "Ajout…" : "Ajouter au panier Carrefour"}</button></div>` : ""}</div>`;
   const cart = c.cart ? `<div class="card" style="margin-top:18px"><b>${c.cart.n} produits envoyés dans ton panier${c.cart.tot != null ? " · " + eur(c.cart.tot) + " estimés" : ""}.</b>${c.cart.link ? `<p style="margin:10px 0 0"><a class="btn acc" href="${esc(c.cart.link)}" target="_blank" rel="noopener">Finir la commande sur Carrefour</a></p>` : ""}<p class="muted" style="font-size:12.5px;margin:10px 0 0">Tu choisis le créneau et tu paies sur le site de Carrefour.</p></div>` : "";
@@ -439,7 +443,7 @@ function vCourses() {
 }
 
 function recList() {
-  let l = allRec().filter(r => (F.rcat === "Tous" || r.cat === F.rcat) && (!F.rdiet || recDiets(r).includes(F.rdiet)) && (!F.rreg || r.reg === F.rreg) && (!F.rper || r.per === F.rper) && (!F.rmood || moodOf(r) === F.rmood) && (!F.rq || norm(r.n + " " + (r.reg || "") + " " + r.i.map(a => byId[a[0]] ? byId[a[0]].n : "").join(" ")).includes(norm(F.rq))));
+  let l = allRec().filter(r => (F.rcat === "Tous" || r.cat === F.rcat) && (!F.rdiet || recDiets(r).includes(F.rdiet)) && (!F.rreg || r.reg === F.rreg) && (!F.rper || r.per === F.rper) && (!F.rmood || moodOf(r) === F.rmood) && (!F.rq || NSearch.test(NSearch.prep(F.rq), NSearch.N(r.n + " " + (r.reg || "") + " " + (r.per || "") + " " + r.i.map(a => byId[a[0]] ? byId[a[0]].n : "").join(" ")))));
   l = l.slice().sort((a, b) => F.rsort === "cost" ? recPer(a) - recPer(b) : F.rsort === "time" ? ((a.pt || 0) + (a.ct || 0)) - ((b.pt || 0) + (b.ct || 0)) : a.n.localeCompare(b.n, "fr"));
   return l.length ? `<p class="muted mono" style="font-size:12px;margin:0 0 12px">${l.length} recette${l.length > 1 ? "s" : ""}</p><div class="grid gauto">${l.slice(0, F.rshow).map(recCard).join("")}</div>${l.length > F.rshow ? `<div style="text-align:center;margin-top:18px"><button type="button" class="btn ghost" data-act="rmore">Afficher plus (${l.length - F.rshow} restantes)</button></div>` : ""}` : '<div class="empty">Aucune recette ne correspond.</div>';
 }
@@ -486,7 +490,56 @@ function vRecette(rt) {
   <div class="card"><div class="lab" style="margin-bottom:8px">Conservation</div><p>${esc(r.cs || "À consommer rapidement ; au frigo, 3 jours maximum.")}</p></div></div></div>`;
 }
 
-/* ───── 04 ATELIER ───── */
+/* ───── 04 ARCHÉOLOGIE EXPÉRIMENTALE ───── */
+const CERT = { A: ["Attestée", "good", "La recette est écrite dans une source ancienne ; seules les quantités et les gestes ont été modernisés."], R: ["Reconstituée", "acc", "La source est partielle : les gestes et les quantités sont déduits d'indices, de textes voisins ou d'expériences."], H: ["Hypothétique", "warn", "Aucun texte : on propose une cuisine possible à partir de restes archéologiques."] };
+function archSrcLine(k) { const s = (window.ARCH_SRC || {})[k]; return s ? `<li><b>${esc(s.n)}</b> <span class="muted">· ${esc(s.a)} · ${esc(s.d)}</span><br><span class="muted" style="font-size:13px">${esc(s.t)} — ${esc(s.r)}</span></li>` : ""; }
+function archCard(a) { const c = CERT[a.cert] || CERT.R;
+  return `<a class="card rc" href="#archeo-${a.id}" style="text-decoration:none;color:inherit"><div class="row" style="gap:6px"><span class="tag ${c[1]}">${c[0]}</span><span class="tag">${esc(a.when)}</span></div><h3 style="margin:8px 0 4px">${esc(a.n)}</h3><p class="muted" style="font-size:13px;margin:0">${esc(a.where)} · ${(a.src || []).length} source${(a.src || []).length > 1 ? "s" : ""}</p></a>`; }
+function archFiltered() { const P = NSearch.prep(F.aq || "");
+  let l = (window.ARCH || []).filter(a => (!F.aper || a.per === F.aper) && (!F.acert || a.cert === F.acert));
+  if (P.length) l = l.map(a => [a, NSearch.score(P, NSearch.N([a.n, a.per, a.where, a.when, a.orig, (a.src || []).map(k => ((window.ARCH_SRC || {})[k] || {}).n + " " + ((window.ARCH_SRC || {})[k] || {}).a).join(" "), a.note || "", a.i.map(x => x[0] + " " + x[2]).join(" ")].join(" ")), NSearch.N(a.n))]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).map(x => x[0]);
+  return l; }
+function archList() { const l = archFiltered();
+  return `<p class="muted mono" style="font-size:12px;margin:0 0 12px">${l.length} reconstitution${l.length > 1 ? "s" : ""}</p>` + (l.length ? `<div class="grid gauto">${l.map(archCard).join("")}</div>` : '<div class="empty">Aucune reconstitution ne correspond. Essaie un ingrédient (« lentille », « miel ») ou une époque.</div>'); }
+function archSubsRes() { const P = NSearch.prep(F.asq || ""), L = window.ARCH_SUBS || [];
+  const l = L.filter(r => !P.length || NSearch.test(P, NSearch.N(r.slice(0, 5).join(" "))));
+  const cats = [...new Set(l.map(r => r[0]))];
+  return l.length ? cats.map(c => `<div class="sec"><h2>${esc(c)} <small>${l.filter(r => r[0] === c).length}</small></h2><div class="card" style="padding:0;overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Ancien</th><th>C'est</th><th>Aujourd'hui</th><th>Remarque</th></tr></thead><tbody>${l.filter(r => r[0] === c).map(r => `<tr><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[5] ? '<span class="tag bad">Attention</span> ' : ""}${esc(r[4] || "")}</td></tr>`).join("")}</tbody></table></div></div>`).join("") : '<div class="empty">Aucun substitut ne correspond.</div>'; }
+function vArcheo() {
+  const T = [["recettes", "🏺 Reconstitutions"], ["frise", "⏳ Frise"], ["subs", "🔁 Substituts"], ["sources", "📚 Sources"], ["compo", "🧪 Composer"]], tab = F.atab || "recettes", all = window.ARCH || [];
+  let body = "";
+  if (tab === "recettes") body = `<div class="bar"><input class="in" id="aq" data-in="aq" type="search" placeholder="lentille, miel, Apicius, bière…" value="${esc(F.aq || "")}" aria-label="Chercher"></div>
+    <div class="chips" style="margin-bottom:10px"><button type="button" class="chip${F.aper ? "" : " on"}" data-act="aper" data-v="">Toutes les époques</button>${PERIODS.map(p => `<button type="button" class="chip${F.aper === p ? " on" : ""}" data-act="aper" data-v="${esc(p)}">${esc(p)} <span class="mono" style="opacity:.6">${all.filter(a => a.per === p).length}</span></button>`).join("")}</div>
+    <div class="chips" style="margin-bottom:18px">${[["", "Toute certitude"], ["A", "Attestées"], ["R", "Reconstituées"], ["H", "Hypothétiques"]].map(c => `<button type="button" class="chip${(F.acert || "") === c[0] ? " on" : ""}" data-act="acert" data-v="${c[0]}">${c[1]}</button>`).join("")}</div>
+    <div id="res">${archList()}</div>`;
+  else if (tab === "frise") body = PERIODS.map(p => { const a = all.filter(x => x.per === p), o = allRec().filter(r => r.per === p);
+    return `<div class="sec"><h2>${esc(p)} <small>${a.length} reconstitution${a.length > 1 ? "s" : ""} sourcée${a.length > 1 ? "s" : ""} · ${o.length} adaptation${o.length > 1 ? "s" : ""}</small></h2>${a.length ? `<div class="grid gauto">${a.map(archCard).join("")}</div>` : ""}${o.length ? `<p class="muted" style="font-size:13px;margin:12px 0 6px">Adaptations modernes (sans source précise) :</p><div class="chips">${o.map(r => `<a class="chip" href="#recette-${r.id}" style="text-decoration:none">${esc(r.n)}</a>`).join("")}</div>` : ""}</div>`; }).join("");
+  else if (tab === "subs") body = `<div class="bar"><input class="in" id="asq" data-in="asq" type="search" placeholder="Chercher un ingrédient ancien : garum, verjus, maniguette…" value="${esc(F.asq || "")}" aria-label="Chercher"></div><div id="res">${archSubsRes()}</div>`;
+  else if (tab === "sources") { const S_ = window.ARCH_SRC || {}, keys = Object.keys(S_), types = ["Texte", "Archéologie", "Étude"];
+    body = `<p class="muted" style="max-width:70ch">Chaque source est donnée au niveau de l'ouvrage (titre, auteur, date, édition de référence). Les numéros de page ne sont pas donnés : à retrouver dans l'édition citée.</p>` + types.map(t => { const ks = keys.filter(k => S_[k].t === t); return ks.length ? `<div class="sec"><h2>${t === "Texte" ? "Textes anciens" : t === "Archéologie" ? "Archéologie et analyses" : "Études modernes"} <small>${ks.length}</small></h2><div class="grid gauto">${ks.map(k => { const s = S_[k], u = all.filter(a => (a.src || []).includes(k)); return `<div class="card"><div class="lab">${esc(s.d)}</div><h3 style="margin:4px 0">${esc(s.n)}</h3><p class="muted" style="font-size:13px;margin:0 0 6px">${esc(s.a)}</p><p style="font-size:13.5px;margin:0 0 8px">${esc(s.x)}</p><p class="muted" style="font-size:12.5px;margin:0 0 8px">Édition : ${esc(s.r)}</p>${u.length ? `<div class="chips">${u.map(a => `<a class="chip" href="#archeo-${a.id}" style="text-decoration:none">${esc(a.n)}</a>`).join("")}</div>` : ""}</div>`; }).join("")}</div></div>` : ""; }).join(""); }
+  else body = `<p class="muted" style="max-width:70ch">Compose ta propre recette avec les ingrédients du répertoire, calcule son coût et garde-la dans ton carnet.</p><a class="btn acc" href="#atelier" style="margin-top:12px">Ouvrir le composeur de recettes</a>`;
+  return head("04", "Archéologie expérimentale", "Cuisiner le passé", `${all.length} reconstitutions sourcées de la Préhistoire au XXe siècle, avec le degré de certitude de chacune, les ingrédients d'origine, leurs substituts d'aujourd'hui et les sources à consulter.`) +
+    `<div class="seg" style="margin-bottom:18px">${T.map(t => `<a href="#archeo" data-act="atab" data-v="${t[0]}" class="${tab === t[0] ? "on" : ""}">${t[1]}</a>`).join("")}</div>` +
+    `<div class="note" style="margin-bottom:22px"><div><div class="lab" style="margin-bottom:4px">À lire d'abord</div><p>Les quantités sont des reconstitutions modernes : aucune source ancienne ne les donne. Les références sont citées de mémoire à partir d'ouvrages réels ; recoupe-les avec l'édition indiquée avant de les reprendre ailleurs.</p></div></div>` + body;
+}
+function vArcheoFiche(r) {
+  const a = (window.ARCH || []).find(x => x.id === r.id); if (!a) return `<div class="empty">Cette reconstitution n'existe pas. <a class="link" href="#archeo">Retour</a></div>`;
+  const all = window.ARCH, i = all.indexOf(a), pv = all[(i - 1 + all.length) % all.length], nx = all[(i + 1) % all.length], c = CERT[a.cert] || CERT.R;
+  return `<div class="eyebrow"><a href="#archeo" class="link">Archéologie expérimentale</a><span>/</span><span>${esc(a.per)}</span></div>
+  <h1 class="h1" style="margin-bottom:12px">${esc(a.n)}</h1>
+  <div class="row" style="gap:8px;margin-bottom:18px"><span class="tag ${c[1]}">${c[0]}</span><span class="tag">${esc(a.when)}</span><span class="tag">${esc(a.where)}</span></div>
+  <div class="card" style="margin-bottom:18px"><div class="lab" style="margin-bottom:6px">Degré de certitude : ${c[0]}</div><p style="margin:0;font-size:14px">${esc(c[2])}</p></div>
+  <div class="grid g2 sec"><div class="card prose"><div class="lab" style="margin-bottom:8px">Ce que disent les sources</div><p>${esc(a.orig)}</p></div>
+  <div class="card"><div class="lab" style="margin-bottom:8px">Sources</div><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">${(a.src || []).map(archSrcLine).join("")}</ul></div></div>
+  <div class="sec"><h2>Ingrédients : d'hier à aujourd'hui</h2><div class="card" style="padding:0;overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>À l'époque</th><th>Quantité proposée</th><th>Aujourd'hui</th></tr></thead><tbody>${a.i.map(x => `<tr><td><b>${esc(x[0])}</b></td><td class="mono">${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join("")}</tbody></table></div>
+  <p class="muted" style="font-size:13px;margin-top:8px">Les ingrédients anciens introuvables sont détaillés dans <a class="link" href="#archeo" data-act="atab" data-v="subs">Substituts</a>.</p></div>
+  <div class="sec"><h2>Méthode</h2><div class="card prose"><ol>${a.e.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div></div>
+  ${a.note ? `<div class="sec"><div class="card"><div class="lab" style="margin-bottom:6px">Notes d'expérimentation</div><p style="margin:0">${esc(a.note)}</p></div></div>` : ""}
+  <div class="sec"><div class="note"><div><div class="lab" style="margin-bottom:6px">Sécurité</div><p>${esc(a.sf || "Pas de précaution particulière au-delà de l'hygiène habituelle.")}</p></div></div></div>
+  <div class="pn"><a href="#archeo-${pv.id}"><small>←</small><b>${esc(pv.n)}</b></a><a href="#archeo-${nx.id}"><small>→</small><b>${esc(nx.n)}</b></a></div>`;
+}
+
+/* ───── 04b COMPOSER (ex-atelier) ───── */
 function newDraft() { return { id: null, n: "", cat: "Plat", po: 4, pt: 15, ct: 20, rows: [{ id: "oignon", q: 100 }], e: "", sf: "", cs: "" }; }
 function opts(sel) { const ex = Object.keys(S.cat); return (ex.length ? `<optgroup label="Répertoire complet (prix saisis)">${ex.map(id => `<option value="${id}"${id === sel ? " selected" : ""}>${esc(byId[id].n)}</option>`).join("")}</optgroup>` : "") + CATS.map(c => `<optgroup label="${esc(c)}">${ING.filter(x => x.c === c).map(x => `<option value="${x.id}"${x.id === sel ? " selected" : ""}>${esc(x.n)}</option>`).join("")}</optgroup>`).join(""); }
 function atRows() { const d = F.draft; return d.rows.map((w, i) => { const x = byId[w.id], u = x.u === "kg" ? "g" : x.u === "L" ? "mL" : (x.pl || "pièce");
@@ -495,7 +548,7 @@ function atRows() { const d = F.draft; return d.rows.map((w, i) => { const x = b
 function atTotals() { const d = F.draft, t = d.rows.reduce((s, w) => s + lineCost(w.id, w.q || 0), 0), po = Math.max(1, d.po || 1); return { t, p: t / po }; }
 function vAtelier() {
   if (!F.draft) F.draft = newDraft(); const d = F.draft, tt = atTotals();
-  return head("04", "Atelier", d.id ? "Modifier la recette" : "Nouvelle recette", "Compose une recette avec les ingrédients du répertoire. Son coût se calcule en direct, avec les prix que tu as saisis.") +
+  return head("04", "Composer", d.id ? "Modifier la recette" : "Nouvelle recette", "Compose une recette avec les ingrédients du répertoire. Son coût se calcule en direct, avec les prix que tu as saisis.") +
   `<div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start" id="atgrid"><div class="card" style="display:grid;gap:16px">
     <div class="field"><label for="atn">Nom</label><input class="in" id="atn" data-in="at-n" value="${esc(d.n)}" placeholder="Ex. Gratin de courgettes"></div>
     <div class="grid g4"><div class="field"><label for="atcat">Catégorie</label><select class="in" id="atcat" data-in="at-cat">${["Entrée", "Soupe", "Plat", "Accompagnement", "Dessert", "Base"].map(c => `<option${c === d.cat ? " selected" : ""}>${c}</option>`).join("")}</select></div>
@@ -642,9 +695,11 @@ function propose() {
 /* ───── Palette de recherche ───── */
 let palSel = 0, palRes = [];
 function palItems(q) {
-  const items = PAGES.map(p => ({ k: "Page", n: p[1], h: "#" + p[0], p: "" })).concat(ING.map(x => ({ k: "Fiche", n: x.n, h: "#fiche-" + x.id, p: eur(price(x.id)) + unitLabel(x).replace("€", ""), s: x.c })), allRec().map(r => ({ k: "Recette", n: r.n, h: "#recette-" + r.id, p: eur(recPer(r)) + "/p.", s: r.cat }))).concat(CAT ? CAT.items.filter(x => x.c).map(x => ({ k: "Aliment", n: x.n, h: "#aliment-" + x.i, p: "", s: CAT.groups[x.g] })) : []);
-  const t = norm(q.trim()); if (!t) return items.slice(0, 12);
-  return items.map(i => { const n = norm(i.n), s = n.startsWith(t) ? 0 : n.includes(t) ? 1 : norm(i.s || "").includes(t) ? 2 : 9; return [i, s]; }).filter(a => a[1] < 9).sort((a, b) => a[1] - b[1]).slice(0, 40).map(a => a[0]);
+  const items = PAGES.map(p => ({ k: "Page", n: p[1], h: "#" + p[0], p: "" })).concat(ING.map(x => ({ k: "Fiche", n: x.n, h: "#fiche-" + x.id, p: eur(price(x.id)) + unitLabel(x).replace("€", ""), s: x.c })), allRec().map(r => ({ k: "Recette", n: r.n, h: "#recette-" + r.id, p: eur(recPer(r)) + "/p.", s: (r.cat || "") + " " + (r.reg || "") + " " + (r.per || "") })), (window.ARCH || []).map(a => ({ k: "Archéo", n: a.n, h: "#archeo-" + a.id, p: a.when, s: a.per + " " + a.where + " " + (a.src || []).map(k => ((window.ARCH_SRC || {})[k] || {}).n + " " + ((window.ARCH_SRC || {})[k] || {}).a).join(" ") })), (window.FICHES || []).map((f, i) => ({ k: "Plat", n: f.n, h: "#plats", p: "", s: (f.r || []).join(" ") })), CAT ? CAT.items.filter(x => x.c).map(x => ({ k: "Aliment", n: x.n, h: "#aliment-" + x.i, p: "", s: CAT.groups[x.g] + " " + Object.values(x.t || {}).join(" ") })) : []);
+  const P = NSearch.prep(q); if (!P.length) return items.slice(0, 12);
+  const rank = { Page: 0.5, Fiche: 0.3, Recette: 0.2, Archéo: 0.2, Plat: 0.1, Aliment: 0 };
+  const out = []; for (const i of items) { const nn = i._nn || (i._nn = NSearch.N(i.n)), sc = NSearch.score(P, i._ns || (i._ns = nn + " " + NSearch.N(i.s || "")), nn); if (sc > 0) out.push([i, sc + (rank[i.k] || 0)]); }
+  return out.sort((a, b) => b[1] - a[1]).slice(0, 40).map(a => a[0]);
 }
 function palDraw() { $("#pall").innerHTML = palRes.map((r, i) => `<li><a href="${r.h}" class="${i === palSel ? "sel" : ""}" data-pal="${i}"><span class="k">${r.k}</span><span>${esc(r.n)}</span><span class="p">${esc(r.p)}</span></a></li>`).join("") || '<li style="padding:16px" class="muted">Aucun résultat.</li>';
   const s = document.querySelector("#pall a.sel"); if (s) s.scrollIntoView({ block: "nearest" }); }
@@ -728,10 +783,32 @@ function fridgeResult() { const have = F.fridge; if (!have.size) return [];
   return allRec().map(r => { const core = r.i.filter(([id]) => !STAPLE_IDS.has(id)); if (!core.length) return null; let ok = 0, near = 0; const miss = [];
     core.forEach(([id]) => { if (have.has(id)) ok++; else if (famOf(id).some(f => f.some(a => have.has(a)))) { near++; miss.push([id, 1]); } else miss.push([id, 0]); });
     return ok ? [r, (ok + near * .5) / core.length, ok, near, miss, core.length] : null; }).filter(Boolean).sort((a, b) => b[1] - a[1] || recPer(a[0]) - recPer(b[0])).slice(0, 12); }
+/* ───── QUIZ CULTURE ───── */
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function qzStart(id) {
+  const all = window.QZ || []; let pool;
+  if (id === "mix") pool = shuf(all.flatMap(t => t.q.map(q => [t.id, q]))).slice(0, 10);
+  else { const t = all.find(x => x.id === id); pool = shuf(t.q.map(q => [t.id, q])); }
+  F.qz = { id, list: pool.map(([tid, q]) => { const ord = shuf([0, 1, 2, 3]); return { t: tid, q: q[0], o: ord.map(i => q[1][i]), a: ord.indexOf(q[2]), x: q[3] }; }), i: 0, pick: null, score: 0, done: false };
+}
+function vQz() {
+  const all = window.QZ || [], z = F.qz; S.qzb = S.qzb || {};
+  if (!z) return `<p class="muted" style="max-width:62ch;margin-bottom:16px">${all.reduce((n, t) => n + t.q.length, 0)} questions, avec l'explication à chaque réponse. L'ordre des réponses change à chaque partie.</p>
+    <div class="tiles dt"><button type="button" class="tile" style="--c:#F5C84B" data-act="qzstart" data-v="mix"><span class="te">🎲</span><b>Mix de 10 questions</b><span class="mono">tous les thèmes</span></button>${all.map(t => `<button type="button" class="tile" style="--c:#8591FF" data-act="qzstart" data-v="${t.id}"><span class="te">${t.e}</span><b>${esc(t.n)}</b><span class="mono">${t.q.length} questions${S.qzb[t.id] != null ? " · record " + S.qzb[t.id] + "/" + t.q.length : ""}</span></button>`).join("")}</div>`;
+  if (z.done) { const n = z.list.length, p = z.score / n, msg = p === 1 ? "Sans faute !" : p >= .8 ? "Excellent." : p >= .5 ? "Pas mal, avec de quoi progresser." : "À retenter : les explications aident.";
+    return `<div class="card" style="text-align:center;padding:28px"><div class="lab">Résultat</div><div class="big" style="font-size:54px;margin:8px 0">${z.score} / ${n}</div><p>${msg}</p><div class="row" style="justify-content:center;gap:10px;margin-top:14px"><button type="button" class="btn acc" data-act="qzstart" data-v="${z.id}">Rejouer</button><button type="button" class="btn ghost" data-act="qzquit">Autres quiz</button></div></div>`; }
+  const q = z.list[z.i], th = all.find(t => t.id === q.t), ans = z.pick != null;
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="tag acc">${th.e} ${esc(th.n)}</span><span class="mono muted" style="font-size:12px">Question ${z.i + 1} / ${z.list.length} · score ${z.score}</span></div>
+  <div class="gauge" style="margin-bottom:18px"><i style="width:${(z.i + (ans ? 1 : 0)) / z.list.length * 100}%"></i></div>
+  <div class="card"><h2 style="margin:0 0 16px;font-size:24px">${esc(q.q)}</h2><div style="display:grid;gap:10px">${q.o.map((o, i) => { const good = ans && i === q.a, bad = ans && i === z.pick && i !== q.a;
+    return `<button type="button" class="btn${good ? " acc" : ""}" ${ans ? "disabled" : ""} data-act="qzpick" data-v="${i}" style="text-align:left;justify-content:flex-start;${bad ? "border-color:var(--bad);color:var(--bad)" : ""}${good ? "" : ans ? ";opacity:.7" : ""}">${good ? "✓ " : bad ? "✗ " : ""}${esc(o)}</button>`; }).join("")}</div>
+  ${ans ? `<div class="note ${z.pick === q.a ? "safe" : ""}" style="margin-top:16px"><div><div class="lab" style="margin-bottom:4px">${z.pick === q.a ? "Bonne réponse" : "Pas tout à fait"}</div><p>${esc(q.x)}</p></div></div><div style="margin-top:14px"><button type="button" class="btn acc" data-act="qznext">${z.i + 1 >= z.list.length ? "Voir le résultat" : "Question suivante"}</button></div>` : ""}</div>
+  <p style="margin-top:12px"><button type="button" class="link" style="background:none;border:0;cursor:pointer" data-act="qzquit">Quitter le quiz</button></p>`;
+}
 function vDecouvrir() {
-  const tab = F.dtab, tabs = [["quiz", "🎯 Quiz de goûts"], ["hasard", "🎲 Au hasard"], ["monde", "🧭 Tour de France"], ["frigo", "🧊 Mon frigo"]];
+  const tab = F.dtab, tabs = [["quiz", "🎯 Quiz de goûts"], ["culture", "🧠 Quiz culture"], ["hasard", "🎲 Au hasard"], ["monde", "🧭 Tour de France"], ["frigo", "🧊 Mon frigo"]];
   let body = "";
-  if (tab === "quiz") { const q = F.quiz;
+  if (tab === "culture") body = vQz(); else if (tab === "quiz") { const q = F.quiz;
     if (q.done) { const res = quizResult();
       body = `<div class="card" style="margin-bottom:18px"><div class="lab" style="margin-bottom:6px">Ton profil</div><div class="radarwrap"><div>${radar((function () { const t = [0, 0, 0, 0, 0, 0, 0]; res.slice(0, 5).forEach(([r]) => recTaste(r).forEach((v, j) => { t[j] += v / 5; })); return t.map(v => Math.round(v * 10) / 10); })(), 220, true)}</div><div><p>Voici les recettes qui collent le plus à tes réponses. Plus la carte est en haut, plus elle te ressemble.</p><div class="row" style="margin-top:12px"><button type="button" class="btn ghost sm" data-act="qreset">Refaire le quiz</button></div></div></div></div>
       ${res.length ? `<div class="grid gauto">${res.map(([r, s, why]) => `<div>${recCard(r)}<p class="muted" style="font-size:12.5px;margin:6px 4px 0">${esc(why.join(" · "))}</p></div>`).join("")}</div>` : '<div class="empty">Aucune recette avec ces contraintes. Essaie un budget ou un temps plus large.</div>'}`;
@@ -754,7 +831,7 @@ function vDecouvrir() {
     body = `<div class="card" style="margin-bottom:18px"><div class="row"><input class="in" list="fl" data-in="fadd" placeholder="Ajoute ce que tu as : tape un ingrédient" style="max-width:340px"><datalist id="fl">${opts.map(x => `<option value="${esc(x.n)}">`).join("")}</datalist><button type="button" class="btn ghost sm" data-act="fclear">Vider</button></div>
       <div class="chips" style="margin-top:12px">${[...have].map(id => `<button type="button" class="chip on" data-act="fdel" data-id="${esc(id)}">${esc(byId[id].n)} ×</button>`).join("") || '<span class="muted">Rien pour l\'instant. Sel, poivre, huile, farine, beurre, sucre et vinaigre sont considérés comme toujours là.</span>'}</div></div>
     ${res.length ? `<div class="grid gauto">${res.map(([r, s, ok, near, miss, n]) => `<div>${recCard(r)}<p style="font-size:13px;margin:6px 4px 0"><b>${ok}/${n}</b> ingrédients${near ? " · " + near + " à remplacer par du similaire" : ""}</p>${miss.length ? `<p class="muted" style="font-size:12.5px;margin:2px 4px 0">Manque : ${miss.slice(0, 5).map(m => esc(byId[m[0]].n) + (m[1] ? " (~)" : "")).join(", ")}</p>` : '<p class="muted" style="font-size:12.5px;margin:2px 4px 0">Tu as tout.</p>'}</div>`).join("")}</div>` : have.size ? '<div class="empty">Aucune recette ne contient ça. Ajoute d\'autres ingrédients.</div>' : ""}`; }
-  return head("04", "Découvrir", "Ce soir, on mange quoi ?", "Un quiz de goûts, du hasard, un tour de France et un frigo à vider. Tout pioche dans la même encyclopédie de recettes.") +
+  return head("04", "Découvrir", "Ce soir, on mange quoi ?", "Un quiz de goûts, des quiz de culture culinaire, du hasard, un tour de France et un frigo à vider.") +
     `<div class="chips" style="margin-bottom:18px">${tabs.map(t => `<button type="button" class="chip${tab === t[0] ? " on" : ""}" data-act="dtab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>` + body;
 }
 
@@ -773,7 +850,7 @@ function vCarnet() {
 }
 
 /* ───── événements ───── */
-function resUpdate() { const r = route().k; const el = $("#res"); if (!el) return; el.innerHTML = r === "catalogue" ? catRes() : r === "repertoire" ? repList() : r === "recettes" ? recList() : r === "plats" ? platList() : r === "assistant" || r === "courses" ? "" : pList().map(pRow).join("") || '<tr><td colspan="7"><div class="empty" style="border:0">Rien à afficher.</div></td></tr>'; }
+function resUpdate() { const r = route().k; const el = $("#res"); if (!el) return; el.innerHTML = (r === "catalogue" || r === "repertoire") ? catRes() : r === "fiches" ? repList() : r === "archeo" ? archList() : r === "recettes" ? recList() : r === "plats" ? platList() : r === "assistant" || r === "courses" ? "" : pList().map(pRow).join("") || '<tr><td colspan="7"><div class="empty" style="border:0">Rien à afficher.</div></td></tr>'; }
 document.addEventListener("click", e => {
   const pa = e.target.closest("[data-pal]"); if (pa) { palClose(); return; }
   if (e.target.id === "pal") { palClose(); return; }
@@ -801,6 +878,10 @@ document.addEventListener("click", e => {
   if (a === "goreg") { F.rreg = d.v; F.rshow = 48; location.hash = "recettes"; return; }
   if (a === "fav") { S.fav[d.r] ? delete S.fav[d.r] : (S.fav[d.r] = 1); save(); return render(true); }
   if (a === "rate") { const o = S.rn[d.r] || (S.rn[d.r] = {}); o.s = o.s === +d.n ? 0 : +d.n; save(); return render(true); }
+  if (a === "qzstart") { qzStart(d.v); return render(true); }
+  if (a === "qzquit") { F.qz = null; return render(true); }
+  if (a === "qzpick") { const z = F.qz; if (z && z.pick == null) { z.pick = +d.v; if (z.pick === z.list[z.i].a) z.score++; render(true); } return; }
+  if (a === "qznext") { const z = F.qz; if (z.i + 1 >= z.list.length) { z.done = true; if (z.id !== "mix") { S.qzb = S.qzb || {}; if (S.qzb[z.id] == null || z.score > S.qzb[z.id]) S.qzb[z.id] = z.score; save(); } } else { z.i++; z.pick = null; } return render(true); }
   if (a === "dtab") { F.dtab = d.v; return render(true); }
   if (a === "qans") { const q = F.quiz; q.ans[q.step] = +d.j; if (q.step + 1 >= QUIZ.length) q.done = true; else q.step++; return render(true); }
   if (a === "qback") { if (F.quiz.step > 0) F.quiz.step--; return render(true); }
@@ -830,7 +911,9 @@ document.addEventListener("click", e => {
   if (a === "cvar" || a === "cseason" || a === "cveg" || a === "cvegan") { F[a] = !F[a]; F.cshow = 90; return render(true); }
   if (a === "cmore") { F.cshow += 90; return resUpdate(); }
   if (a === "fcat") { F.fcat = d.v; return render(true); } if (a === "fseason") { F.fseason = !F.fseason; return render(true); }
-  if (a === "rcat") { F.rcat = d.v; return render(true); } if (a === "gocat") { F.fcat = d.v; location.hash = "repertoire"; return; } if (a === "godiet") { F.rdiet = d.v; location.hash = "recettes"; return; } if (a === "rdiet") { F.rdiet = d.v; return render(true); } if (a === "rveg") { F.rveg = !F.rveg; return render(true); }
+  if (a === "rcat") { F.rcat = d.v; return render(true); } if (a === "atab") { F.atab = d.v; if (location.hash !== "#archeo") { location.hash = "archeo"; return; } return render(true); }
+  if (a === "aper") { F.aper = d.v; return render(true); } if (a === "acert") { F.acert = d.v; return render(true); }
+  if (a === "gogrp") { F.cg = d.v; F.cl = ""; F.cq = ""; F.cshow = 90; location.hash = "repertoire"; return; } if (a === "gocat") { F.fcat = d.v; location.hash = "repertoire"; return; } if (a === "godiet") { F.rdiet = d.v; location.hash = "recettes"; return; } if (a === "rdiet") { F.rdiet = d.v; return render(true); } if (a === "rveg") { F.rveg = !F.rveg; return render(true); }
   if (a === "pcat") { F.pcat = d.v; return render(true); } if (a === "pstale") { F.pstale = !F.pstale; return render(true); }
   if (a === "port") { const r = recById(d.r), p = Math.max(1, (F.portions[d.r] || r.po) + +d.d); F.portions[d.r] = p; return render(true); }
   if (a === "addplan") { const r = recById(d.r), p = F.portions[d.r] || r.po, ex = S.plan.find(x => x.r === d.r); if (ex) ex.portions += p; else S.plan.push({ r: d.r, portions: p }); save(); chrome(); return toast("Ajouté au budget : " + p + " portions."); }
@@ -852,14 +935,15 @@ document.addEventListener("click", e => {
 });
 function onIn(e) {
   const t = e.target, k = t.dataset.in; if (!k) return; const ch = e.type === "change", d = t.dataset;
-  if ((k === "fq" || k === "rq" || k === "pq" || k === "cq" || k === "tq") && ch) return;
+  if ((k === "aq" || k === "asq" || k === "fq" || k === "rq" || k === "pq" || k === "cq" || k === "tq") && ch) return;
   if (k === "nt") { F.nd.t = t.value; return; } if (k === "nx") { F.nd.x = t.value; return; } if (k === "nk") { F.nd.k = t.value; return; }
   if (k === "rnote") { if (ch) { const o = S.rn[d.r] || (S.rn[d.r] = {}); o.n = t.value; save(); toast("Remarque enregistrée."); } return; }
   if (k === "qdiet") { F.quiz.diet = t.value; return; }
+  if (k === "aq") { F.aq = t.value; return resUpdate(); } if (k === "asq") { F.asq = t.value; return $("#res").innerHTML = archSubsRes(); }
   if (k === "smood") { F.sur.mood = +t.value; return; } if (k === "sdiet" && ch) { F.sur.diet = t.value; return; } if (k === "smax" && ch) { F.sur.maxp = +t.value; return; } if (k === "sreg" && ch) { F.sur.reg = t.value; return; }
   if (k === "fadd") { if (!ch) return; const x = FRIDGE_LIST().find(z => norm(z.n) === norm(t.value.trim())); if (x) { F.fridge.add(x.id); return render(true); } return; }
   if (k === "tname") { F.tname = t.value; return; } if (k === "tsel") { F.tsel = t.value; return render(true); }
-  if (k === "fq") { F.fq = t.value; return resUpdate(); } if (k === "rq") { F.rq = t.value; return resUpdate(); } if (k === "pq") { F.pq = t.value; return resUpdate(); } if (k === "cq") { F.crs.q = t.value; return; } if (k === "cfq") { const f = F.crs.free[+t.dataset.v]; if (f) f.qty = Math.max(1, Math.min(99, +t.value || 1)); return; } if (k === "ccity") { F.crs.city = t.value; return; } if (k === "cprod") { const r = F.crs.res[t.dataset.id]; if (r) { r.sel = +t.value; render(true); } return; } if (k === "cqty") { const r = F.crs.res[t.dataset.id]; if (r) { r.qty = Math.max(1, Math.min(99, +t.value || 1)); } return; } if (k === "asq") { F.asq = t.value; if (ch) return; return; } if (k === "tq") { F.tq = t.value; F.tshow = 48; return resUpdate(); }
+  if (k === "fq") { F.fq = t.value; return resUpdate(); } if (k === "rq") { F.rq = t.value; return resUpdate(); } if (k === "pq") { F.pq = t.value; return resUpdate(); } if (k === "crq") { F.crs.q = t.value; return; } if (k === "cfq") { const f = F.crs.free[+t.dataset.v]; if (f) f.qty = Math.max(1, Math.min(99, +t.value || 1)); return; } if (k === "ccity") { F.crs.city = t.value; return; } if (k === "cprod") { const r = F.crs.res[t.dataset.id]; if (r) { r.sel = +t.value; render(true); } return; } if (k === "cqty") { const r = F.crs.res[t.dataset.id]; if (r) { r.qty = Math.max(1, Math.min(99, +t.value || 1)); } return; } if (k === "asq") { F.asq = t.value; if (ch) return; return; } if (k === "tq") { F.tq = t.value; F.tshow = 48; return resUpdate(); }
   if (k === "fsort" && ch) { F.fsort = t.value; return resUpdate(); } if (k === "rsort" && ch) { F.rsort = t.value; return resUpdate(); }
   if (k === "pp" && ch) { setPrice(d.id, t.value); if (route().k === "fiche") return render(true); const tr = t.closest("tr"); if (tr) { const x = byId[d.id]; tr.outerHTML = pRow(x); } return chrome(); }
   if (k === "bud" && ch) { const v = parseFloat(t.value.replace(",", ".")); if (isFinite(v) && v >= 0) { S.budget = v; save(); } return render(true); }
@@ -900,8 +984,8 @@ function initCaps() { const c = window.claude; if (!c || !c.use) return;
   c.use("mcp").then(m => { if (!m) return; MCP = m; refreshCaps(); }).catch(() => {});
   c.use("sample").then(async s2 => { if (!s2) return; SAMPLE = s2; try { SAMPLE_IMG = !!((await s2.limits()).images); } catch (e) {} refreshCaps(); }).catch(() => {});
   c.use("desktop").then(async d => { if (!d) return; DESK = d; try { DSTATE = await d.install.state(); } catch (e) {} if (d.fs) setupDesktop(); refreshCaps(); }).catch(() => {}); }
-const SKINS = [["", "Base · acide froid", "#D6FF3D", "#0A0B0D"], ["neon", "Julien · Néon rétro", "#FF2E9A", "#0B0314"], ["circus", "Shaku · Cirque hanté", "#D8283C", "#140A18"], ["bluegrass", "Raph · Bluegrass", "#B23A1E", "#E6D2A8"], ["stardew", "Élise · Stardew Valley", "#D9631E", "#7BB04C"], ["arctic", "Juli · Arctique industriel", "#1F6F9E", "#D3DCE1"]];
-function applySkin(k) { const r = document.documentElement; if (k) r.setAttribute("data-skin", k); else r.removeAttribute("data-skin"); }
+const SKINS = [["", "Nuit", "#D6FF3D", "#0A0B0D"], ["papier", "Papier", "#9A3412", "#F6F1E7"], ["ardoise", "Ardoise", "#6CB6FF", "#10151C"], ["terre", "Terre", "#E8893A", "#1B1410"], ["sauge", "Sauge", "#2F6B3A", "#EEF2EA"]];
+function applySkin(k) { if (!SKINS.some(x => x[0] === k)) { k = ""; S.skin = ""; } const r = document.documentElement; if (k) r.setAttribute("data-skin", k); else r.removeAttribute("data-skin"); }
 function skinPicker() {
   const b = document.createElement("button"); b.className = "skbtn"; b.type = "button"; b.title = "Changer de thème"; b.setAttribute("aria-label", "Changer de thème"); b.textContent = "🎨";
   const p = document.createElement("div"); p.className = "skp"; document.body.appendChild(b); document.body.appendChild(p);

@@ -1,5 +1,5 @@
-const V="mep-v2";
-const FILES=["./","index.html","data.js","extra.js","visuals.js","enc.js","gen.js","fiches.js","app.js","install.js","alim.json","wiki.json","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
+const V="mep-v4";
+const FILES=["./","index.html","data.js","extra.js","visuals.js","enc.js","gen.js","fiches.js","search.js","arch_src.js","arch1.js","arch2.js","arch_subs.js","quiz.js","app.js","install.js","alim.json","alim_extra.json","wiki.json","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{
