@@ -1,0 +1,2 @@
+Dossier "site" = tout le contenu à mettre à la racine du dépôt GitHub Pages (Nourrir).
+Remplace les fichiers existants, puis commit. Les amis voient la mise à jour au rechargement.
