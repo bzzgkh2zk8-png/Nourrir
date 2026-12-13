@@ -154,7 +154,7 @@ function vHome() {
   const seas = ING.filter(i => i.m !== "*" && inSeason(i.m));
   const chk = ING.filter(i => needsCheck(i.id)).sort((a, b) => (lastEntry(a.id) ? 1 : 0) - (lastEntry(b.id) ? 1 : 0)).slice(0, 6);
   const c = planCost();
-  return `<div class="hero"><div>
+  return `${themeHero()}<div class="hero"><div>
     <div class="eyebrow"><b>${MF[mo]} ${new Date().getFullYear()}</b></div>
     <h1 class="h1">Qu'est-ce qu'on mange cette semaine ?</h1>
     <p class="lead">Des ingrédients avec leur histoire et leur goût, des recettes sûres, des régimes, et un budget qui se calcule tout seul.</p></div>
@@ -1117,14 +1117,20 @@ function initCaps() { const c = window.claude; if (!c || !c.use) return;
   /* Carrefour désactivé pour le moment */
   c.use("sample").then(async s2 => { if (!s2) return; SAMPLE = s2; try { SAMPLE_IMG = !!((await s2.limits()).images); } catch (e) {} refreshCaps(); }).catch(() => {});
   c.use("desktop").then(async d => { if (!d) return; DESK = d; try { DSTATE = await d.install.state(); } catch (e) {} if (d.fs) setupDesktop(); refreshCaps(); }).catch(() => {}); }
-const SKINS = [["", "Base · acide froid", "#D6FF3D", "#0A0B0D"], ["neon", "Julien · Néon rétro", "#FF2E9A", "#0B0314"], ["circus", "Shaku · Cirque hanté", "#D8283C", "#140A18"], ["bluegrass", "Raph · Bluegrass", "#B23A1E", "#E6D2A8"], ["stardew", "Élise · Stardew Valley", "#D9631E", "#7BB04C"], ["arctic", "Juli · Arctique industriel", "#1F6F9E", "#D3DCE1"]];
-function applySkin(k) { const r = document.documentElement; if (k) r.setAttribute("data-skin", k); else r.removeAttribute("data-skin"); }
+const SKINS = [["", "Base · acide froid", "#D6FF3D", "#0A0B0D"]].concat((window.THEMES || []).map((t, i) => [t.k, i < 5 ? ["Julien · Néon rétro", "Shaku · Cirque hanté", "Raph · Bluegrass", "Élise · Stardew Valley", "Juli · Arctique industriel"][i] : t.n, t.ac || "#888", t.bg]));
+function themeOf(k) { return (window.THEMES || []).find(t => t.k === k); }
+function themeHero() { const t = themeOf(S.skin); if (!t) return ""; return `<div class="thero" aria-hidden="true">${t.hero.replace("position:absolute;left:0;top:0", "display:block;width:100%;height:100%").replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ')}</div>`; }
+function applySkin(k) {
+  const r = document.documentElement; if (k) r.setAttribute("data-skin", k); else r.removeAttribute("data-skin");
+  if (!document.getElementById("th-css") && window.THEMECSS) { const st = document.createElement("style"); st.id = "th-css"; st.textContent = window.THEMECSS; document.head.appendChild(st); }
+  const t = themeOf(k); if (t && t.gf && !document.getElementById("thf-" + k)) { const l = document.createElement("link"); l.id = "thf-" + k; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?" + t.gf.replace(/&amp;/g, "&") + "&display=swap"; document.head.appendChild(l); }
+}
 function skinPicker() {
   const b = document.createElement("button"); b.className = "skbtn"; b.type = "button"; b.title = "Changer de thème"; b.setAttribute("aria-label", "Changer de thème"); b.textContent = "🎨";
   const p = document.createElement("div"); p.className = "skp"; document.body.appendChild(b); document.body.appendChild(p);
   const draw = () => { p.innerHTML = "<h4>Thème</h4>" + SKINS.map(x => `<button type="button" data-k="${x[0]}" class="${(S.skin || "") === x[0] ? "on" : ""}"><i style="background:linear-gradient(135deg,${x[3]} 50%,${x[2]} 50%)"></i>${x[1]}</button>`).join(""); };
   b.addEventListener("click", e => { e.stopPropagation(); draw(); p.classList.toggle("open"); });
-  p.addEventListener("click", e => { e.stopPropagation(); const t = e.target.closest("button[data-k]"); if (!t) return; S.skin = t.dataset.k; save(); applySkin(S.skin); draw(); });
+  p.addEventListener("click", e => { e.stopPropagation(); const t = e.target.closest("button[data-k]"); if (!t) return; S.skin = t.dataset.k; save(); applySkin(S.skin); draw(); try { render(true); } catch (_) { } });
   document.addEventListener("click", () => p.classList.remove("open"));
 }
 applySkin(S.skin); skinPicker();
