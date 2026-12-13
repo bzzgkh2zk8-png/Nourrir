@@ -124,7 +124,7 @@ function chrome() {
   const r = route(), a = activeNav(r);
   const counts = { liste: S.plan.length, plats: (window.FICHES || []).length, repertoire: CAT ? CAT.items.length : ING.length, recettes: allRec().length, carnet: Object.keys(S.fav).length + S.notes.length, cuisson: S.tools.length, prix: ING.filter(x => needsCheck(x.id)).length, budget: S.plan.length };
   $("#nav").innerHTML = PAGES.map((p, i) => `<a href="#${p[0]}" class="${a === p[0] ? "on" : ""}"${a === p[0] ? ' aria-current="page"' : ""}><span class="n">${NAVEMO[p[0]]}</span><span class="t">${p[1]}</span><span class="c">${counts[p[0]] != null ? counts[p[0]] : ""}</span></a>`).join("");
-  $("#dock").innerHTML = PAGES.map((p, i) => `<a href="#${p[0]}" class="${a === p[0] ? "on" : ""}"><span class="n">${NAVEMO[p[0]]}</span>${p[2]}</a>`).join("") + `<button type="button" data-act="openpal"><span class="n">🔎</span>Chercher</button>`;
+  { const MAIN = ["accueil", "recettes", "liste", "repertoire"], inMain = MAIN.includes(a); $("#dock").innerHTML = MAIN.map(k => { const p = PAGES.find(x => x[0] === k); return `<a href="#${k}" class="${a === k ? "on" : ""}"><span class="n">${NAVEMO[k]}</span>${p[2]}</a>`; }).join("") + `<button type="button" data-act="more" class="${!inMain ? "on" : ""}"><span class="n">${!inMain ? NAVEMO[a] || "☰" : "☰"}</span>${!inMain ? ((PAGES.find(x => x[0] === a) || [])[2] || "Plus") : "Plus"}</button>`; }
   const c = planCost(), over = c > S.budget;
   $("#railfoot").innerHTML = `<div class="l"><span>Semaine</span><span>${S.plan.length} plats</span></div><div class="v">${eur(c)}</div><div class="gauge${over ? " over" : ""}"><i style="width:${Math.min(100, S.budget ? c / S.budget * 100 : 0)}%"></i></div><div class="l"><span>Budget</span><span>${eur(S.budget)}</span></div>`;
 }
@@ -133,7 +133,7 @@ function render(keepScroll) {
   const r = route(); let h = "";
   try { h = ({ accueil: vHome, repertoire: vCatalogue, fiches: vRep, recettes: vRecs, assistant: vAssistant, courses: vCourses, plats: vPlats, decouvrir: vDecouvrir, carnet: vCarnet, atelier: vAtelier, cuisson: vCuisson, prix: vPrix, budget: vBudget, liste: vListe, fiche: vFiche, recette: vRecette, catalogue: vCatalogue, aliment: vAliment })[r.k](r); }
   catch (e) { h = `<div class="empty">Une erreur s'est produite à l'affichage : ${esc(e.message)}</div>`; }
-  const v = $("#view"); v.innerHTML = h; chrome();
+  const v = $("#view"); document.querySelectorAll("body>.fback,body>.fpanel").forEach(e => e.remove()); v.innerHTML = h; v.querySelectorAll(".fback,.fpanel").forEach(e => { if (innerWidth <= 760) document.body.appendChild(e); }); chrome();
   const key = r.k + (r.id || "");
   if (key !== lastKey) { v.classList.remove("enter"); void v.offsetWidth; v.classList.add("enter"); if (!keepScroll) window.scrollTo(0, 0); }
   lastKey = key;
@@ -468,32 +468,35 @@ function recList() {
   return l.length ? `<p class="muted mono" style="font-size:12px;margin:0 0 12px">${l.length} recette${l.length > 1 ? "s" : ""}</p><div class="grid gauto">${l.slice(0, F.rshow).map(recCard).join("")}</div>${l.length > F.rshow ? `<div style="text-align:center;margin-top:18px"><button type="button" class="btn ghost" data-act="rmore">Afficher plus (${l.length - F.rshow} restantes)</button></div>` : ""}` : '<div class="empty">Aucune recette ne correspond.</div>';
 }
 function recNFilt() { return (F.rdiet ? 1 : 0) + (F.rper ? 1 : 0) + (F.rreg ? 1 : 0) + (F.rmood ? 1 : 0); }
-function recToolbar() {
-  const open = F.rfilt === undefined ? innerWidth > 760 : F.rfilt, n = recNFilt();
+function recOpen() { return F.rfilt === undefined ? innerWidth > 760 : F.rfilt; }
+function recBtns() { const n = recNFilt(); return `<button type="button" class="btn sm${n ? " acc" : ""}" data-act="rfilt" aria-label="Filtres">🎛️${n ? " " + n : ""}</button><button type="button" class="btn sm" data-act="rrand" aria-label="Surprends-moi">🎲</button>`; }
+function recActive() {
   const act = [F.rdiet && ["rdiet", (DIETS.find(x => x.id === F.rdiet) || {}).n], F.rper && ["rper", F.rper], F.rreg && ["rreg", (REGEMO[F.rreg] || "📍") + " " + F.rreg], F.rmood && ["rmood", F.rmood === "s" ? "🥗 Léger" : "🍰 Plaisir"]].filter(Boolean);
-  const panel = open ? `<div class="fpanel">
+  return act.length ? `<div class="chips hs" style="margin:2px 0 6px">${act.map(x => `<button type="button" class="chip on" data-act="${x[0]}" data-v="">${esc(x[1])} ✕</button>`).join("")}<button type="button" class="chip" data-act="rreset">Tout effacer</button></div>` : "";
+}
+function recSheet() {
+  if (!recOpen()) return "";
+  const n = recFiltered().length;
+  return `<div class="fback" data-act="rfilt"></div><div class="fpanel"><div class="fphead"><b>Filtres</b><button type="button" class="btn ghost sm" data-act="rreset">Effacer</button></div>
+    <div class="lab">Trier</div>
+    <div class="hs">${[["cost", "💶 Moins chères"], ["time", "⏱️ Plus rapides"], ["az", "🔤 A → Z"]].map(o => `<button type="button" class="chip${F.rsort === o[0] ? " on" : ""}" data-act="rsortb" data-v="${o[0]}">${o[1]}</button>`).join("")}</div>
     <div class="lab">Régime</div>
     <div class="hs">${[{ id: "", n: "Tous", d: "" }].concat(DIETS).map(dt => { const c = dt.id ? (dt.id === "sans-porc" ? spList() : allRec()).filter(r => recDiets(r).includes(dt.id)).length : allRec().length; return `<button type="button" class="diet${F.rdiet === dt.id ? " on" : ""}" data-act="rdiet" data-v="${dt.id}"><span class="de">${dt.id ? DEMO[dt.id] : "🍽️"}</span><b>${esc(dt.n)}</b><span class="mono">${c}</span></button>`; }).join("")}</div>
-    ${F.rdiet ? `<p class="muted" style="font-size:13px;margin:4px 0 0">${esc(DIETS.find(x => x.id === F.rdiet).d)} Pour une allergie, relis toujours les étiquettes.</p>` : ""}
     <div class="lab">Époque</div>
     <div class="chips hs"><button type="button" class="chip${F.rper ? "" : " on"}" data-act="rper" data-v="">Toutes</button>${PERIODS.map(p => `<button type="button" class="chip${F.rper === p ? " on" : ""}" data-act="rper" data-v="${esc(p)}">${p} <span class="mono" style="opacity:.6">${allRec().filter(r => r.per === p).length}</span></button>`).join("")}</div>
     <div class="lab">Région ou pays</div>
     <div class="chips hs"><button type="button" class="chip${F.rreg ? "" : " on"}" data-act="rreg" data-v="">Partout</button>${REGLIST().map(a => `<button type="button" class="chip${F.rreg === a[0] ? " on" : ""}" data-act="rreg" data-v="${esc(a[0])}">${REGEMO[a[0]] || "📍"} ${esc(a[0])} <span class="mono" style="opacity:.6">${a[1]}</span></button>`).join("")}</div>
     <div class="lab">Ambiance</div>
     <div class="chips hs">${[["", "Tout"], ["s", "🥗 Léger"], ["p", "🍰 Plaisir"]].map(m => `<button type="button" class="chip${F.rmood === m[0] ? " on" : ""}" data-act="rmood" data-v="${m[0]}">${m[1]}</button>`).join("")}</div>
-  </div>` : "";
-  return `<div class="rtool"><button type="button" class="btn sm${n ? " acc" : ""}" data-act="rfilt">🎛️ Filtres${n ? " · " + n : ""} ${open ? "▴" : "▾"}</button><button type="button" class="btn sm" data-act="rrand">🎲 Surprends-moi</button>${n ? `<button type="button" class="btn ghost sm" data-act="rreset">Effacer</button>` : ""}</div>
-  ${!open && act.length ? `<div class="chips hs" style="margin:8px 0 0">${act.map(x => `<button type="button" class="chip on" data-act="${x[0]}" data-v="">${esc(x[1])} ✕</button>`).join("")}</div>` : ""}${panel}`;
+    <button type="button" class="btn acc fpgo" data-act="rfilt">Voir ${n} recette${n > 1 ? "s" : ""}</button></div>`;
 }
 function vRecs() {
   const cats = ["Tous"].concat([...new Set(allRec().map(r => r.cat))]);
   return head("03", "Recettes", "Recettes", "Chaque recette indique son coût par portion, calculé avec les prix du moment. Chacune a ses points de sécurité et sa conservation.", `<a class="btn" href="#atelier">Nouvelle recette</a>`) +
-  `<div class="bar"><input class="in" data-in="rq" type="search" placeholder="Chercher une recette" value="${esc(F.rq)}" aria-label="Chercher"><select class="in" data-in="rsort" style="max-width:210px" aria-label="Tri"><option value="cost"${F.rsort === "cost" ? " selected" : ""}>Moins chères d'abord</option><option value="time"${F.rsort === "time" ? " selected" : ""}>Plus rapides d'abord</option><option value="az"${F.rsort === "az" ? " selected" : ""}>A → Z</option></select>
-  </div>
-  
-  ${recToolbar()}
+  `<div class="recs"><div class="rbar"><input class="in" data-in="rq" type="search" placeholder="Chercher une recette" value="${esc(F.rq)}" aria-label="Chercher">${recBtns()}</div>
+  ${recActive()}
   <div class="chips hs" style="margin:6px 0 14px">${cats.map(c => `<button type="button" class="chip${F.rcat === c ? " on" : ""}" data-act="rcat" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-  <div id="res">${recList()}</div>`;
+  <div id="res">${recList()}</div></div>${recSheet()}`;
 }
 function adviceBlock(r) {
   if (!S.tools.length) return `<div class="card" style="margin-bottom:22px"><div class="row"><div style="flex:1;min-width:200px"><div class="lab" style="margin-bottom:4px">Réglage de cuisson</div><p class="muted" style="font-size:13.5px">Ajoute ton four ou ta plaque en photo pour avoir les bons réglages ici.</p></div><a class="btn ghost sm" href="#cuisson">Ajouter un appareil</a></div></div>`;
@@ -1014,6 +1017,9 @@ document.addEventListener("click", e => {
   if (a === "rmore") { F.rshow += 48; return resUpdate(); }
   if (a === "rper") { F.rper = d.v; F.rshow = 48; return render(true); }
   if (a === "rreg") { F.rreg = d.v; F.rshow = 48; return render(true); }
+  if (a === "more") { let m = document.getElementById("moresheet"); if (m) { m.remove(); return; } m = document.createElement("div"); m.id = "moresheet"; m.innerHTML = `<div class="mback" data-act="moreclose"></div><div class="msheet"><div class="mgrid">${PAGES.filter(p => !["accueil", "recettes", "liste", "repertoire"].includes(p[0])).map(p => `<a href="#${p[0]}" data-act="moreclose"><span class="n">${NAVEMO[p[0]]}</span>${p[2]}</a>`).join("")}<button type="button" data-act="openpal"><span class="n">🔎</span>Chercher</button></div></div>`; document.body.appendChild(m); return; }
+  if (a === "moreclose") { const m = document.getElementById("moresheet"); if (m) m.remove(); return; }
+  if (a === "rsortb") { F.rsort = d.v; F.rshow = 48; return render(true); }
   if (a === "rfilt") { F.rfilt = !(F.rfilt === undefined ? innerWidth > 760 : F.rfilt); return render(true); }
   if (a === "rreset") { F.rdiet = ""; F.rper = ""; F.rreg = ""; F.rmood = ""; F.rshow = 48; return render(true); }
   if (a === "rrand") { const l = recFiltered(); if (l.length) location.hash = "#recette-" + l[Math.floor(Math.random() * l.length)].id; return; }
