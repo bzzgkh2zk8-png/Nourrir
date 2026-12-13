@@ -1145,11 +1145,11 @@ function initCaps() { const c = window.claude; if (!c || !c.use) return;
 const SKINS = [["", "Base · acide froid", "#D6FF3D", "#0A0B0D"]].concat((window.THEMES || []).map((t, i) => [t.k, t.k === "frutiger" ? "Aero Frutiger" : i < 5 ? ["Julien · Néon rétro", "Shaku · Cirque hanté", "Raph · Bluegrass", "Élise · Stardew Valley", "Juli · Arctique industriel"][i] : t.n, t.ac || "#888", t.bg]));
 function themeOf(k) { return (window.THEMES || []).find(t => t.k === k); }
 function themeHero() { const t = themeOf(S.skin); if (!t) return ""; return `<div class="thero" aria-hidden="true">${t.hero.replace("position:absolute;left:0;top:0", "display:block;width:100%;height:100%").replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ')}</div>`; }
-function applySkin(k) {
+let applySkin = function (k) {
   const r = document.documentElement; if (k) r.setAttribute("data-skin", k); else r.removeAttribute("data-skin");
   if (!document.getElementById("th-css") && window.THEMECSS) { const st = document.createElement("style"); st.id = "th-css"; st.textContent = window.THEMECSS; document.head.appendChild(st); }
   const t = themeOf(k); if (t && t.gf && !document.getElementById("thf-" + k)) { const l = document.createElement("link"); l.id = "thf-" + k; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?" + t.gf.replace(/&amp;/g, "&") + "&display=swap"; document.head.appendChild(l); }
-}
+};
 function skinPicker() {
   const b = document.createElement("button"); b.className = "skbtn"; b.type = "button"; b.title = "Changer de thème"; b.setAttribute("aria-label", "Changer de thème"); b.textContent = "🎨";
   const p = document.createElement("div"); p.className = "skp"; document.body.appendChild(b); document.body.appendChild(p);
@@ -1159,6 +1159,29 @@ function skinPicker() {
   document.addEventListener("click", () => p.classList.remove("open"));
 }
 applySkin(S.skin); skinPicker();
+/* ───── easter eggs & bulles ───── */
+(function eggs() {
+  const rain = (em, n) => { for (let i = 0; i < n; i++) { const e = document.createElement("span"); e.className = "rain"; e.textContent = em[i % em.length]; e.style.cssText = `left:${Math.random() * 96}vw;font-size:${22 + Math.random() * 26}px;animation-duration:${2.2 + Math.random() * 2.4}s;animation-delay:${Math.random() * .9}s`; document.body.appendChild(e); setTimeout(() => e.remove(), 6000); } };
+  let pops = 0, suns = 0, h1n = 0, h1t = 0, skn = 0, skt = 0, kon = 0;
+  const KON = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+  const bubbles = () => {
+    document.querySelectorAll(".fbub").forEach(e => e.remove());
+    if (S.skin !== "frutiger") return;
+    for (let i = 0; i < 10; i++) { const b = document.createElement("i"), z = 18 + Math.random() * 54; b.className = "fbub"; b.style.cssText = `left:${Math.random() * 100}vw;width:${z}px;height:${z}px;animation-duration:${14 + Math.random() * 16}s;animation-delay:-${Math.random() * 20}s`; document.body.appendChild(b); }
+  };
+  const oa = applySkin; applySkin = function (k) { oa(k); bubbles(); }; bubbles();
+  document.addEventListener("click", e => {
+    const t = e.target; if (!t.closest) return;
+    const bub = t.closest(".bub");
+    if (bub && !bub.classList.contains("pop")) { bub.classList.add("pop"); pops++; if (pops === 5) toast("🫧 Pop pop pop !"); if (pops === 12) { toast("🫧 Tu as le doigt zen"); rain(["🫧"], 24); } setTimeout(() => bub.classList.remove("pop"), 1800); return; }
+    if (t.closest(".sun")) { suns++; toast(["☀️ Il fait beau dans l'assiette", "🌞 Encore un peu de soleil ?", "🍋 Vitamine C !", "🌻 Ça pousse bien"][suns % 4]); if (suns === 5) { rain(["🌞", "🌻", "🍋", "🍊"], 28); } return; }
+    if (t.closest("h1.h1")) { const n = Date.now(); h1n = n - h1t < 900 ? h1n + 1 : 1; h1t = n; if (h1n === 7) { h1n = 0; toast("🐠 Banc de poissons !"); rain(["🐟", "🐠", "🐡", "🦈", "🐙"], 22); } return; }
+    if (t.closest(".skbtn")) { const n = Date.now(); skn = n - skt < 1200 ? skn + 1 : 1; skt = n; if (skn === 6) { skn = 0; const l = SKINS.filter(x => x[0]); const k = l[Math.floor(Math.random() * l.length)]; S.skin = k[0]; save(); applySkin(S.skin); toast("🎲 Roulette : " + k[1]); try { render(true); } catch (_) { } } }
+  });
+  document.addEventListener("input", e => { const v = ((e.target && e.target.value) || "").toLowerCase().trim(); if (["aero", "frutiger", "bulles", "windows vista"].includes(v)) { rain(["🫧"], 30); toast("🫧 Bienvenue en 2007"); if (S.skin !== "frutiger") { S.skin = "frutiger"; save(); applySkin("frutiger"); } } else if (v === "poisson" || v === "miam") { rain(["🍣", "🐟", "🍤"], 18); toast("🍣 Miam"); } });
+  document.addEventListener("keydown", e => { kon = e.key.toLowerCase() === KON[kon].toLowerCase() ? kon + 1 : 0; if (kon === KON.length) { kon = 0; toast("🍕 Mode buffet !"); rain(["🍕", "🥐", "🍓", "🥑", "🍣", "🧀", "🍩"], 36); } });
+})();
+
 window.addEventListener("hashchange", () => render());
 render(); loadCat(); loadWiki(); initCaps();
 })();
