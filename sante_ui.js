@@ -4,7 +4,7 @@ const V = window.NZ_VIEWS = window.NZ_VIEWS || {}, A = window.NZ_ACTS = window.N
 const E = s => window.NZ.esc(s);
 const SA = () => window.SANTE;
 const Z = { tab: "besoins", g: "", q: "", sel: null, m: new Date().getMonth(), fam: null };
-const GROUPS = [["", "Tout"], ["carence", "Carences et apports"], ["sante", "Santé au quotidien"], ["chronique", "Maladies chroniques"], ["vie", "Étapes de vie"], ["event", "Situations et événements"]];
+const GROUPS = [["", "Tout"], ["carence", "Carences et apports"], ["sante", "Santé au quotidien"], ["chronique", "Maladies chroniques"], ["femme", "Santé des femmes"], ["vie", "Étapes de vie"], ["event", "Situations et événements"]];
 const strip = t => String(t).replace(/\(.*?\)/g, "").trim();
 const N = t => window.NZ.norm(String(t));
 const link = (t, u) => u ? `<a class="link" href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(t)}</a>` : E(t);
@@ -44,7 +44,7 @@ function detail(x) {
   <p><button type="button" class="btn ${inP ? "ghost" : "acc"} sm" data-act="sa-prof" data-v="${x.id}">${inP ? "✓ Dans mon profil · retirer" : "+ Ajouter à mon profil"}</button></p>
   ${x.g === "chronique" ? note("Ton équipe soignante prime", "Si un médecin ou un diététicien t'a prescrit un régime, c'est lui qui fait foi. Ces repères sont généraux et ne remplacent pas ton suivi.", "") : ""}
   ${x.qui ? `<div class="card" style="margin:14px 0"><div class="lab">Qui est concerné</div><p style="margin:6px 0 0">${E(x.qui)}</p></div>` : ""}
-  ${x.ref ? `<div class="card" style="margin:14px 0"><div class="lab">Repère</div><p style="margin:6px 0 0">${E(x.ref)}</p></div>` : ""}
+  ${x.ref ? `<div class="card" style="margin:14px 0"><div class="lab">Repère</div><p style="margin:6px 0 0">${E(x.ref)}</p><p class="muted" style="font-size:12px;margin:8px 0 0">Valeur reprise de mémoire : à vérifier dans le document officiel avant de la citer.</p></div>` : ""}
   <div class="sec"><h2>Aliments à privilégier</h2><div class="card" style="padding:0"><table class="tbl" style="width:100%"><tbody>${x.foods.map(f => `<tr><td style="font-weight:600;width:38%">${E(f[0])}</td><td class="muted">${E(f[1])}</td></tr>`).join("")}</tbody></table></div></div>
   ${x.tips && x.tips.length ? `<div class="sec"><h2>Astuces</h2><ul style="padding-left:20px;line-height:1.7;max-width:76ch">${x.tips.map(t => `<li>${E(t)}</li>`).join("")}</ul></div>` : ""}
   ${x.care && x.care.length ? note("À savoir, précautions", x.care.map(E).join("<br><br>"), "") : ""}

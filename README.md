@@ -38,3 +38,5 @@ v12 : Recettes d'époque et Archéologie expérimentale fusionnées en une page 
 v13 : page Santé (32 fiches besoins, saisons, antioxydants, interactions médicaments, idées reçues, sources).
 
 v15 : Santé étendue (65 fiches : maladies chroniques, situations de vie), Mon profil multi-besoins.
+
+v16 : Santé des femmes (endométriose, adénomyose, fibromes, infections urinaires), TCA, peau ; retrait des injonctions de poids ; icône amphore ; transparence sur le contenu rédigé avec une IA.
