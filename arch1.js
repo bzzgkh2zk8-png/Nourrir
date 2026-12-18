@@ -1,7 +1,7 @@
 /* Archéologie expérimentale : reconstitutions, partie 1 (Préhistoire → Rome).
    cert : A = recette écrite dans la source (quantités modernisées) ; R = recette partielle, gestes déduits ; H = indices archéologiques seulement.
    Toutes les quantités sont des propositions de reconstitution, jamais celles d'un texte ancien. */
-window.ARCH = (window.ARCH || []).concat([
+window.ARCHX = (window.ARCHX || []).concat([
 {id:"galette-natoufienne",n:"Galette natoufienne de céréales et de souchet",per:"Préhistoire",when:"~12 400 av. J.-C.",where:"Jordanie (Natoufiens)",cert:"H",src:["shubayqa"],
  orig:"Des fragments carbonisés trouvés dans un foyer montrent une galette faite de céréales sauvages (orge, einkorn) et de tubercules de souchet réduits en farine, plus de 4 000 ans avant l'agriculture. Il n'existe aucun texte : tout vient de l'analyse des restes.",
  i:[["céréales sauvages broyées","150 g","farine d'orge complète ou de petit épeautre"],["tubercules de souchet","50 g","souchet (chufa) en poudre, ou farine de noisette"],["eau","110 ml","eau"],["sel","2 g","facultatif : absent de la reconstitution"]],

@@ -8,7 +8,7 @@ window.ARCH_SRC = Object.assign(window.ARCH_SRC || {}, {
  colmenero:{n:"Curioso tratado de la naturaleza y calidad del chocolate",a:"A. Colmenero de Ledesma",d:"1631",t:"Texte",r:"Madrid, 1631",x:"Traité sur le chocolat et sa préparation en boisson à l'époque de Philippe IV."},
  wakefield:{n:"Toll House Tried and True Recipes",a:"Ruth Graves Wakefield",d:"1938",t:"Texte",r:"Massachusetts, 1938 (éd. facsimilé)",x:"Livre de recettes de la Toll House Inn, qui contient les cookies aux pépites de chocolat."}
 });
-window.ARCH = (window.ARCH || []).concat([
+window.ARCHX = (window.ARCHX || []).concat([
 {id:"boisson-jiahu",n:"Boisson fermentée de riz, de miel et de fruits (Jiahu)",per:"Préhistoire",when:"≈ 7000 av. J.-C.",where:"Henan, Chine",cert:"H",src:["mcgovern"],
  orig:"L'analyse chimique de résidus dans des jarres de Jiahu montre une boisson fermentée mêlant riz, miel et fruits (aubépine ou raisin sauvage). Aucun texte, aucun mode d'emploi : seuls les ingrédients sont connus.",
  i:[["riz cuit","200 g","riz rond cuit"],["miel","100 g","miel"],["fruits (aubépine ou raisin)","100 g","raisins ou baies d'aubépine"],["eau","700 ml","eau non chlorée"]],

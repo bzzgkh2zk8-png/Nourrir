@@ -1,5 +1,5 @@
 /* Archéologie expérimentale : reconstitutions, partie 2 (Moyen Âge → XXe siècle). Mêmes conventions que arch1.js. */
-window.ARCH = (window.ARCH || []).concat([
+window.ARCHX = (window.ARCHX || []).concat([
 {id:"cretonnee-de-pois",n:"Cretonnée de pois nouveaux",per:"Moyen Âge",when:"XIVe s.",where:"France (cour)",cert:"R",src:["viandier"],
  orig:"Le Viandier donne des « cretonnées » : des préparations liées aux jaunes d'œufs, au lait, parfumées au gingembre et au safran, souvent avec des pois cuits et écrasés. La liaison à l'œuf et l'absence de farine sont caractéristiques.",
  i:[["pois nouveaux","500 g","petits pois frais ou surgelés"],["bouillon de poule","400 ml","bouillon de volaille"],["lait","200 ml","lait entier"],["jaunes d'œufs","3","jaunes"],["gingembre","1 c. à c.","gingembre moulu"],["safran","1 pincée","filaments de safran"]],

@@ -16,5 +16,5 @@
   window.RECEMO = r => { const B = window.BYID || {}, e = r.i.find(([id]) => !STAPLE.has(id)) || r.i[0]; return IE[e[0]] || (B[e[0]] && B[e[0]].em) || "🍽️"; };
   window.RCOL = r => { const B = window.BYID || {}, e = r.i.find(([id]) => !STAPLE.has(id)) || r.i[0], x = B[e[0]]; return x ? window.COLOR(x.c) : "#9AA3AD"; };
   window.DEMO = { vegetarien: "🥗", vegan: "🌱", pesce: "🐟", "sans-gluten": "🌾", "sans-lactose": "🥛", "sans-oeuf": "🥚", "sans-porc": "🐖", "sans-alcool": "🚫", "sans-alcool": "🚫" };
-  window.NAVEMO = { accueil: "🏠", repertoire: "🥕", recettes: "🍳", plats: "🌍", assistant: "🧺", courses: "🛒", decouvrir: "🎯", carnet: "📓", atelier: "🧪", archeo: "🏺", sport: "🏃", enfants: "🧒", animaux: "🐾", placard: "📷", partage: "🔗", cuisson: "🔥", prix: "🏷️", budget: "👛" };
+  window.NAVEMO = { accueil: "🏠", repertoire: "🥕", recettes: "🍳", plats: "🌍", assistant: "🧺", courses: "🛒", liste: "🧾", decouvrir: "🎯", carnet: "📓", atelier: "🧪", archeo: "🏺", sport: "🏅", plansport: "🎯", enfants: "🧒", animaux: "🐾", partage: "🔗", cuisson: "🔥", prix: "🏷️", budget: "👛" };
 })();

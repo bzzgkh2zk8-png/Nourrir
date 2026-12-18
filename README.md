@@ -25,6 +25,10 @@ Textes de l'encyclopédie issus de Wikipédia, sous licence CC BY-SA 4.0 (https:
 - Les références d'archéologie expérimentale sont citées au niveau de l'ouvrage, de mémoire : à recouper avec l'édition citée.
 
 ## Contenu récent
-- Pages Sport, Enfants, Chiens & chats, Mon placard (photos, avec clé API personnelle), Partage et sauvegarde.
+- Pages Sport, Enfants, Chiens & chats, Partage et sauvegarde.
 - Cuisson : 65 appareils et ustensiles à choisir dans une liste (sans photo).
 - Archéologie expérimentale : 64 reconstitutions sourcées (sources citées de mémoire, au niveau de l'ouvrage).
+- Thèmes : les 21 thèmes d'origine (themes.js, dont Aero Frutiger) avec leurs illustrations, le sélecteur 🎨, la roulette (6 clics sur 🎨) et les œufs de Pâques, plus un thème « Botanique » à plante animée.
+
+## Contenu (fusion)
+Base NOURRIR (21 thèmes, Plats du monde, Sport, Atelier, Sans porc, Liste de courses, quiz express) + ajouts : Botanique, 78 reconstitutions historiques sourcées (Reconstitutions historiques), plan sport, Enfants, Chiens & chats, Partage, 65 appareils de cuisson, 1 387 aliments en plus, quiz culture, installation sur téléphone. Aucune clé d'API.

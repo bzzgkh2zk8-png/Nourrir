@@ -7,7 +7,7 @@ window.ARCH_SRC = Object.assign(window.ARCH_SRC || {}, {
  beeton:{n:"Mrs Beeton's Book of Household Management",a:"Isabella Beeton",d:"1861",t:"Texte",r:"Londres, S. O. Beeton, 1861 (éd. facsimilé)",x:"Manuel de la maison victorienne, avec les « Victoria sandwiches »."},
  child:{n:"Mastering the Art of French Cooking",a:"J. Child, L. Bertholle, S. Beck",d:"1961",t:"Texte",r:"New York, Knopf, 1961, vol. 1",x:"Adaptation de la cuisine française bourgeoise pour un public américain ; bœuf bourguignon détaillé."}
 });
-window.ARCH = (window.ARCH || []).concat([
+window.ARCHX = (window.ARCHX || []).concat([
 {id:"dernier-repas-otzi",n:"Pain d'engrain et viande de bouquetin séchée (repas d'Ötzi)",per:"Préhistoire",when:"≈ 3300 av. J.-C.",where:"Alpes de l'Ötztal (Italie/Autriche)",cert:"H",src:["otzi"],
  orig:"L'analyse de l'estomac d'Ötzi montre un repas riche en graisse animale, de la viande de bouquetin et de cerf, et des céréales, probablement de l'engrain (petit épeautre). Aucune recette n'existe : on sait quoi, pas comment.",
  i:[["engrain (petit épeautre) en farine","150 g","farine de petit épeautre ou d'épeautre complet"],["eau","100 ml","eau"],["viande de gibier séchée","80 g","bœuf séché ou viande des Grisons maigre"],["graisse animale","20 g","saindoux ou graisse de canard"]],

@@ -1,11 +1,11 @@
-/* NOURRIR — pages Sport, Enfants, Animaux, Placard (photos), Partage. Chargé avant app.js ; utilise window.NZ exposé par app.js. */
+/* NOURRIR — pages Sport, Enfants, Animaux, Partage. Chargé avant app.js ; utilise window.NZ exposé par app.js. */
 (function () {
 const V = window.NZ_VIEWS = {}, A = window.NZ_ACTS = {}, I = window.NZ_INS = {};
 const $ = s => document.querySelector(s);
 const E = s => window.NZ.esc(s);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
-const Z = { sp: { tab: "plan", sel: null, m: "", s: "", g: "" }, kd: { tab: "cuisiner", sel: null }, pt: { tab: "verif", q: "" }, pl: { busy: false, msg: "", res: null, ideas: null, key: false } };
+const Z = { sp: { tab: "plan", sel: null, m: "", s: "", g: "" }, kd: { tab: "cuisiner", sel: null }, pt: { tab: "verif", q: "" } };
 const link = (t, u) => u ? `<a class="link" href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(t)}</a>` : E(t);
 const tabs = (cur, list, act) => `<div class="chips" style="margin-bottom:18px">${list.map(t => `<button type="button" class="chip${cur === t[0] ? " on" : ""}" data-act="${act}" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>`;
 const macroLine = m => `<span class="tag">${m.kcal} kcal</span><span class="tag">P ${m.p} g</span><span class="tag">G ${m.g} g</span><span class="tag">L ${m.l} g</span>`;
@@ -33,11 +33,10 @@ async function checkImport() {
   const token = h.slice(8); history.replaceState(null, "", location.pathname + "#accueil");
   let o; try { o = await unpack(token); } catch (e) { return window.NZ.toast("Ce lien de partage est illisible."); }
   if (!o || o.v !== 1 || !o.k) return window.NZ.toast("Ce lien de partage n'est pas reconnu.");
-  const S = window.NZ.S, kinds = { recipe: "une recette", placard: "une liste de placard", list: "une liste", quiz: "un défi de quiz", sport: "un plan sport" };
+  const S = window.NZ.S, kinds = { recipe: "une recette", list: "une liste", quiz: "un défi de quiz", sport: "un plan sport" };
   if (!kinds[o.k]) return window.NZ.toast("Type de partage inconnu.");
   let body = "";
   if (o.k === "recipe") { const r = o.d || {}; body = `<h3>${E(cleanStr(r.n, 100))}</h3><p class="muted">${(r.i || []).length} ingrédients · ${E(cleanStr(r.po, 4))} portions</p><ol>${(r.e || []).slice(0, 20).map(x => `<li>${E(cleanStr(x, 300))}</li>`).join("")}</ol>`; }
-  else if (o.k === "placard") body = `<p>${(o.d || []).slice(0, 80).map(x => `<span class="tag">${E(cleanStr(x, 60))}</span>`).join(" ")}</p>`;
   else if (o.k === "list") body = `<pre style="white-space:pre-wrap;font:inherit">${E(cleanStr(o.d && o.d.x, 4000))}</pre>`;
   else if (o.k === "quiz") body = `<p>Défi : <b>${E(cleanStr(o.d && o.d.n, 40))}</b>. Ton ami a eu <b>${E(clamp(+o.d.s || 0, 0, 99))} / ${E(clamp(+o.d.q || 0, 0, 99))}</b>. Fais mieux !</p>`;
   const m = modal(`<div class="lab">Partage reçu</div><h2 style="margin:6px 0 10px">${E(cleanStr(o.t, 100)) || "Un ami t'a partagé " + kinds[o.k]}</h2>${body}<p class="muted" style="font-size:13px">Rien n'est ajouté tant que tu n'as pas confirmé.</p><div class="row" style="gap:10px;margin-top:14px"><button class="btn acc" id="nzok">${o.k === "quiz" ? "Relever le défi" : "Ajouter à mon appli"}</button><button class="btn ghost" id="nzno">Ignorer</button></div>`);
@@ -45,7 +44,6 @@ async function checkImport() {
   m.querySelector("#nzok").onclick = () => {
     const ING = window.NZ.byId;
     if (o.k === "recipe") { const r = o.d, ok = (r.i || []).filter(a => Array.isArray(a) && ING[a[0]]).map(a => [String(a[0]), clamp(num(a[1]), 0, 100000)]); const id = "c" + Date.now().toString(36); S.custom.push({ id, n: cleanStr(r.n, 100), cat: cleanStr(r.cat, 30) || "Plat", po: clamp(+r.po || 4, 1, 50), pt: clamp(+r.pt || 0, 0, 1000), ct: clamp(+r.ct || 0, 0, 1000), i: ok, e: (r.e || []).slice(0, 30).map(x => cleanStr(x, 400)), sf: [], cs: cleanStr(r.cs, 300), custom: 1 }); window.NZ.save(); window.NZ.toast("Recette ajoutée : " + cleanStr(r.n, 60)); location.hash = "recette-" + id; }
-    else if (o.k === "placard") { S.placard = S.placard || []; (o.d || []).slice(0, 80).forEach(x => { const n = cleanStr(x, 60).trim(); if (n && !S.placard.some(p => p.toLowerCase() === n.toLowerCase())) S.placard.push(n); }); window.NZ.save(); location.hash = "placard"; window.NZ.toast("Placard mis à jour."); }
     else if (o.k === "list") { S.notes.push({ t: cleanStr(o.t, 80) || "Liste reçue", x: cleanStr(o.d && o.d.x, 4000), k: "note", d: new Date().toISOString().slice(0, 10) }); window.NZ.save(); location.hash = "carnet"; window.NZ.toast("Ajouté au carnet."); }
     else if (o.k === "quiz") { window.NZ.F.dtab = "culture"; location.hash = "decouvrir"; }
     m.remove(); window.NZ.render();
@@ -60,11 +58,10 @@ function shoppingText() {
   return lines.length ? "Liste de courses NOURRIR\n" + lines.map(l => "☐ " + l[0] + " — " + l[1]).join("\n") : "";
 }
 V.partage = function () {
-  const NZ = window.NZ, S = NZ.S, txt = shoppingText(), q = S.qzb || {}, pl = S.placard || [];
+  const NZ = window.NZ, S = NZ.S, txt = shoppingText(), q = S.qzb || {};
   return NZ.head("07", "Partager", "Partager & sauvegarder", "NOURRIR n'a pas de serveur : rien n'est envoyé nulle part tant que tu ne partages pas. Un lien de partage contient le contenu lui-même ; la personne qui l'ouvre choisit de l'ajouter ou non.") +
   `<div class="grid g2">
   <div class="card"><div class="lab">Ma liste de courses</div><p class="muted" style="font-size:14px">Calculée à partir des plats de ton budget de la semaine.</p>${txt ? `<pre style="white-space:pre-wrap;font:13px/1.5 var(--mono);max-height:220px;overflow:auto;margin:10px 0">${E(txt)}</pre><div class="row" style="gap:8px"><button class="btn acc" data-act="sh-copylist">Copier la liste</button><button class="btn ghost" data-act="sh-sharelist">Envoyer à un ami</button></div>` : `<p class="muted">Aucun plat dans le budget pour l'instant. Ajoute des recettes depuis la page Recettes.</p>`}</div>
-  <div class="card"><div class="lab">Mon placard</div><p class="muted" style="font-size:14px">${pl.length ? pl.length + " produits" : "Ton placard est vide."}</p>${pl.length ? `<button class="btn acc" data-act="sh-placard">Partager mon placard</button>` : `<a class="btn ghost" href="#placard">Remplir mon placard</a>`}</div>
   <div class="card"><div class="lab">Mes recettes</div>${S.custom.length ? S.custom.map(r => `<div class="row" style="justify-content:space-between;gap:8px;margin:6px 0"><span>${E(r.n)}</span><button class="btn ghost sm" data-act="sh-recipe" data-r="${E(r.id)}">Partager</button></div>`).join("") : `<p class="muted">Aucune recette créée. Compose-en une dans « Archéologie expérimentale → Composer ».</p>`}</div>
   <div class="card"><div class="lab">Défi quiz</div>${Object.keys(q).length ? Object.keys(q).map(k => { const t = (window.QZ || []).find(x => x.id === k); return t ? `<div class="row" style="justify-content:space-between;gap:8px;margin:6px 0"><span>${t.e} ${E(t.n)} : ${q[k]}/${t.q.length}</span><button class="btn ghost sm" data-act="sh-quiz" data-k="${E(k)}">Défier</button></div>` : ""; }).join("") : `<p class="muted">Joue d'abord un quiz dans Découvrir → Quiz culture.</p>`}</div>
   <div class="card"><div class="lab">Une page de l'appli</div><p class="muted" style="font-size:14px">Envoie le lien de la page où tu es : recette, reconstitution, fiche sport ou enfants.</p><button class="btn ghost" data-act="sh-page">Partager la page actuelle</button></div>
@@ -73,7 +70,6 @@ V.partage = function () {
 };
 A["sh-copylist"] = () => copyText(shoppingText());
 A["sh-sharelist"] = () => shareData("list", { x: shoppingText() }, "Liste de courses");
-A["sh-placard"] = () => shareData("placard", window.NZ.S.placard || [], "Mon placard");
 A["sh-recipe"] = d => { const r = window.NZ.S.custom.find(x => x.id === d.r); if (r) shareData("recipe", { n: r.n, cat: r.cat, po: r.po, pt: r.pt, ct: r.ct, i: r.i, e: r.e, cs: r.cs }, r.n); };
 A["sh-quiz"] = d => { const t = (window.QZ || []).find(x => x.id === d.k); if (t) shareData("quiz", { n: t.n, s: window.NZ.S.qzb[d.k], q: t.q.length }, "Défi : " + t.n); };
 A["sh-page"] = () => shareUrl(location.href, document.title, "Regarde cette page sur NOURRIR");
@@ -82,10 +78,10 @@ I["sh-import"] = (t, e, ch) => { if (!ch) return; const f = t.files && t.files[0
 
 /* ═════════════ SPORT ═════════════ */
 const SP = () => { const S = window.NZ.S; S.sportp = Object.assign({ kg: 70, sport: "course", h: 1, tier: "modere", goal: "perf", adult: true, next: "long" }, S.sportp || {}); return S.sportp; };
-const sportById = id => window.SPORT.sports.find(s => s.id === id) || window.SPORT.sports[0];
+const sportById = id => window.SPORTN.sports.find(s => s.id === id) || window.SPORTN.sports[0];
 function spMacro(r) { return window.macro(r.i, r.po); }
 function spPlan() {
-  const P = SP(), kg = clamp(num(P.kg) || 70, 20, 200), h = clamp(num(P.h) || 1, 0.25, 12), T = window.SPORT, tier = T.tiers.find(x => x[0] === P.tier) || T.tiers[1], sp = sportById(P.sport);
+  const P = SP(), kg = clamp(num(P.kg) || 70, 20, 200), h = clamp(num(P.h) || 1, 0.25, 12), T = window.SPORTN, tier = T.tiers.find(x => x[0] === P.tier) || T.tiers[1], sp = sportById(P.sport);
   if (!P.adult) return note("Moins de 18 ans", "Chez l'enfant et l'adolescent, les besoins dépendent de la croissance et de l'âge : les chiffres d'adulte ne s'appliquent pas, et la caféine et les compléments sont à éviter. Demande l'avis du médecin du sport ou d'un diététicien. Pour la cuisine du quotidien, regarde la page <a class=\"link\" href=\"#enfants\">Enfants</a>.", "") + spPicks(P, sp);
   const carb = [Math.round(kg * tier[2]), Math.round(kg * tier[3])], plo = P.goal === "masse" ? 1.6 : 1.4, prot = [Math.round(kg * plo), Math.round(kg * 2)], dose = Math.round(clamp(kg * 0.25, 20, 40));
   let during = "";
@@ -106,14 +102,14 @@ function spPlan() {
   <div class="card"><div class="lab">Compléments</div><ul style="padding-left:18px;line-height:1.55;font-size:14.5px"><li><b>Caféine</b> : ${caf}</li><li><b>Créatine</b> : 3 à 5 g/jour de monohydrate, sûre chez l'adulte en bonne santé, utile surtout en musculation. Source : ISSN 2017.</li><li>Les autres compléments ont peu de preuves ; l'IOC en retient surtout caféine, créatine, nitrate et agents tampons. Source : IOC 2018.</li></ul></div></div>` + spPicks(P, sp);
 }
 function spPicks(P, sp) {
-  const rs = window.SPORT.recipes, pick = w => rs.filter(r => r.w.includes(w) && (r.g.includes(P.goal) || P.goal === "entretien") && r.sp.includes(P.sport)).slice(0, 3);
+  const rs = window.SPORTN.recipes, pick = w => rs.filter(r => r.w.includes(w) && (r.g.includes(P.goal) || P.goal === "entretien") && r.sp.includes(P.sport)).slice(0, 3);
   const cols = [["avant", "Avant l'effort"], ["pendant", "Pendant"], ["apres", "Après"], ["jour", "Au quotidien"]];
-  return `<div class="sec"><h2>Recettes pour ce profil <small>${E(sp.n)} · ${E((window.SPORT.goals.find(g => g[0] === P.goal) || [])[1] || "")}</small></h2>${cols.map(c => { const l = pick(c[0]); return l.length ? `<h3 style="margin:16px 0 8px;font-size:16px">${c[1]}</h3><div class="grid gauto">${l.map(spCard).join("")}</div>` : ""; }).join("")}</div>`;
+  return `<div class="sec"><h2>Recettes pour ce profil <small>${E(sp.n)} · ${E((window.SPORTN.goals.find(g => g[0] === P.goal) || [])[1] || "")}</small></h2>${cols.map(c => { const l = pick(c[0]); return l.length ? `<h3 style="margin:16px 0 8px;font-size:16px">${c[1]}</h3><div class="grid gauto">${l.map(spCard).join("")}</div>` : ""; }).join("")}</div>`;
 }
 function spCard(r) { const m = spMacro(r); return `<button type="button" class="card rc" data-act="sp-open" data-r="${r.id}" style="text-align:left;cursor:pointer"><div class="row" style="gap:6px;flex-wrap:wrap">${r.w.map(w => `<span class="tag acc">${({ avant: "Avant", pendant: "Pendant", apres: "Après", jour: "Quotidien" })[w]}</span>`).join("")}<span class="tag">${r.t} min</span></div><h3 style="margin:8px 0">${E(r.n)}</h3><div class="row" style="gap:5px;flex-wrap:wrap">${macroLine(m)}</div></button>`; }
 function spField(id, label, inner) { return `<div class="field"><label for="${id}">${label}</label>${inner}</div>`; }
-V.sport = function () {
-  const NZ = window.NZ, T = window.SPORT, z = Z.sp, P = SP();
+V.plansport = function () {
+  const NZ = window.NZ, T = window.SPORTN, z = Z.sp, P = SP();
   const head = NZ.head("08", "Sport", "Manger pour bouger", "Des repères chiffrés tirés de positions d'experts (ISSN, ACSM, IOC), adaptés à ton sport et à ton objectif, avec des recettes dont les macros sont estimées.");
   let body = "";
   if (z.sel) { const r = T.recipes.find(x => x.id === z.sel); if (r) { const m = spMacro(r);
@@ -141,7 +137,7 @@ A["sp-tab"] = d => { Z.sp.tab = d.v; Z.sp.sel = null; window.NZ.render(true); };
 A["sp-open"] = d => { Z.sp.sel = d.r; window.NZ.render(); };
 A["sp-close"] = () => { Z.sp.sel = null; window.NZ.render(true); };
 A["sp-m"] = d => { Z.sp.m = d.v; window.NZ.render(true); };
-A["sp-share"] = d => shareUrl(location.origin + location.pathname + "#sport", "NOURRIR · " + (window.SPORT.recipes.find(r => r.id === d.r) || {}).n, "Une recette sport sur NOURRIR");
+A["sp-share"] = d => shareUrl(location.origin + location.pathname + "#plansport", "NOURRIR · " + (window.SPORTN.recipes.find(r => r.id === d.r) || {}).n, "Une recette sport sur NOURRIR");
 const spIns = (t, e, ch) => { const P = SP(), k = t.dataset.in; if (k === "sp-kg") P.kg = num(t.value); else if (k === "sp-h") P.h = num(t.value); else if (k === "sp-sport") P.sport = t.value; else if (k === "sp-tier") P.tier = t.value; else if (k === "sp-goal") P.goal = t.value; else if (k === "sp-next") P.next = t.value; else if (k === "sp-adult") P.adult = t.value === "1"; window.NZ.save(); const r = $("#spres"); if (r) r.innerHTML = spPlan(); };
 ["sp-kg", "sp-h", "sp-sport", "sp-tier", "sp-goal", "sp-next", "sp-adult"].forEach(k => I[k] = spIns);
 I["sp-fs"] = t => { Z.sp.s = t.value; window.NZ.render(true); };
@@ -201,57 +197,6 @@ V.animaux = function () {
 };
 A["pt-tab"] = d => { Z.pt.tab = d.v; window.NZ.render(true); };
 I["pt-q"] = t => { Z.pt.q = t.value; const r = $("#ptres"); if (r) r.innerHTML = ptSearch(); };
-
-/* ═════════════ MON PLACARD : photos → produits → repas ═════════════ */
-const KEYN = "nourrir.apikey", MODEL = "claude-haiku-5-5";
-const getKey = () => { try { return localStorage.getItem(KEYN) || ""; } catch (e) { return ""; } };
-async function shrink(file) { const bmp = await createImageBitmap(file); const s = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas"); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.82).split(",")[1]; }
-async function askClaude(content, max) {
-  const key = getKey(); if (!key) throw new Error("Ajoute d'abord ta clé API (rubrique « Clé API »).");
-  let r; try { r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify({ model: MODEL, max_tokens: max || 1500, messages: [{ role: "user", content }] }) }); } catch (e) { throw new Error("Pas de connexion à l'API (réseau ou bloqueur de publicité ?)."); }
-  if (!r.ok) { let m = ""; try { m = (await r.json()).error.message; } catch (e) {} throw new Error(r.status === 401 ? "Clé API refusée (401). Vérifie-la." : r.status === 429 ? "Trop de requêtes (429). Réessaie dans un instant." : "Erreur API " + r.status + (m ? " : " + m : "")); }
-  const j = await r.json(); return (j.content || []).map(c => c.text || "").join("");
-}
-function parseJSON(t) { const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b < a) throw new Error("Réponse illisible."); return JSON.parse(t.slice(a, b + 1)); }
-const PROMPT_SCAN = "Tu analyses la photo d'un placard, d'un frigo ou d'un plan de travail. Liste uniquement les aliments et produits alimentaires que tu vois réellement. Réponds par un seul objet JSON, sans texte autour : {\"produits\":[{\"nom\":\"nom français générique et court, par exemple pâtes, lait, tomates concassées en boîte\",\"quantite\":\"approximative si visible, sinon vide\",\"confiance\":0.0 à 1.0}]}. N'invente rien : si une étiquette est illisible, mets un nom générique et une confiance basse. Ignore les produits ménagers, les médicaments et les personnes.";
-const PL = () => { const S = window.NZ.S; S.placard = S.placard || []; return S.placard; };
-function matchIng(name) { const NS = window.NSearch, P = NS.prep(name); let best = null, bs = 0; window.NZ.fridgeList().forEach(x => { const sc = NS.score(P, NS.N(x.n), NS.N(x.n)); if (sc > bs) { bs = sc; best = x; } }); return bs >= 4 ? best : null; }
-V.placard = function () {
-  const NZ = window.NZ, z = Z.pl, pl = PL(), hasKey = !!getKey();
-  const matched = pl.map(n => ({ n, m: matchIng(n) }));
-  return NZ.head("11", "Mon placard", "Photographie ton placard, NOURRIR propose des repas", "Une photo, une liste de produits détectés que tu corriges, puis des recettes avec ce que tu as. Tu peux aussi remplir ta liste à la main, sans clé ni photo.") +
-  `<div class="grid g2"><div class="card"><div class="lab">1. Photos</div>${hasKey ? `<p class="muted" style="font-size:14px">Prends une ou plusieurs photos (étagères, frigo, plan de travail). Chaque photo est réduite puis envoyée à l'API Claude avec <b>ta</b> clé. NOURRIR ne la stocke pas.</p><label class="btn acc" style="cursor:pointer;display:inline-block">📷 Ajouter des photos<input type="file" accept="image/*" multiple data-in="pl-photo" style="display:none"></label>${z.busy ? `<p class="muted">Analyse en cours…</p>` : ""}${z.msg ? `<p style="color:var(--warn)">${E(z.msg)}</p>` : ""}` : `<p class="muted" style="font-size:14px">La détection par photo demande une <b>clé API Anthropic personnelle</b>, car NOURRIR n'a pas de serveur. Sans clé, utilise l'ajout manuel ci-contre.</p>`}
-   <details style="margin-top:12px"><summary class="link" style="cursor:pointer">Clé API (${hasKey ? "enregistrée" : "non configurée"})</summary><p class="muted" style="font-size:13px">Crée une clé sur console.anthropic.com, limite son budget, et colle-la ici. Elle reste dans ce navigateur (jamais dans les sauvegardes ni les partages). Ne la mets pas sur un téléphone partagé. Les photos de placards ne doivent contenir ni visages ni documents. Coût : quelques centimes par photo, à vérifier sur ta console.</p><div class="row" style="gap:8px"><input class="in" type="password" autocomplete="off" placeholder="sk-ant-…" data-in="pl-key" style="flex:1"><button class="btn ghost sm" data-act="pl-keysave">Enregistrer</button>${hasKey ? `<button class="btn ghost sm" data-act="pl-keydel">Supprimer</button>` : ""}</div></details></div>
-  <div class="card"><div class="lab">2. Ajouter à la main</div><div class="row" style="gap:8px"><input class="in" list="pl-dl" data-in="pl-add" placeholder="Pâtes, lait, tomates en boîte…" style="flex:1" id="pladd"><button class="btn ghost sm" data-act="pl-addbtn">Ajouter</button></div><datalist id="pl-dl">${NZ.CAT ? NZ.CAT.items.map(x => `<option value="${E(x.n)}">`).join("") : ""}</datalist></div></div>
-  ${z.res ? `<div class="sec"><h2>Détecté <small>à vérifier</small></h2><div class="card"><p class="muted" style="font-size:14px">Décoche ce qui est faux avant d'ajouter. La détection peut se tromper, surtout sur les étiquettes lointaines ou les produits en vrac.</p><div class="chips">${z.res.map((p, i) => `<label class="chip${p.on ? " on" : ""}" style="cursor:pointer"><input type="checkbox" data-in="pl-chk" data-i="${i}" ${p.on ? "checked" : ""} style="margin-right:6px">${E(p.nom)}${p.quantite ? " · " + E(p.quantite) : ""}${p.confiance < 0.5 ? " ?" : ""}</label>`).join("")}</div><div class="row" style="gap:8px;margin-top:12px"><button class="btn acc" data-act="pl-accept">Ajouter les produits cochés à mon placard</button><button class="btn ghost" data-act="pl-discard">Ignorer</button></div></div></div>` : ""}
-  <div class="sec"><h2>Mon placard <small>${pl.length}</small></h2>${pl.length ? `<div class="chips">${matched.map(o => `<button type="button" class="chip on" data-act="pl-del" data-n="${E(o.n)}" title="${o.m ? "Reconnu : " + E(o.m.n) : "Non relié à une recette"}">${E(o.n)} ${o.m ? "✓" : ""} ×</button>`).join("")}</div><p class="muted" style="font-size:13px">✓ = relié à un ingrédient des recettes. Les autres produits restent dans ta liste et dans les idées de repas par IA.</p>
-   <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn acc" data-act="pl-recipes">Voir les recettes possibles</button><button class="btn ghost" data-act="pl-ideas" ${hasKey ? "" : "disabled"}>Idées de repas par IA</button><button class="btn ghost" data-act="pl-clear">Vider</button></div>` : `<div class="empty">Ton placard est vide.</div>`}</div>
-  ${z.ideas ? `<div class="sec"><h2>Idées de repas <small>générées par IA</small></h2><div class="grid gauto">${z.ideas.map(r => `<div class="card"><h3 style="margin:0 0 6px">${E(r.nom)}</h3><p class="muted" style="font-size:13px;margin:0 0 8px">${E(r.duree_min || "")} ${r.duree_min ? "min" : ""}</p><p style="font-size:14px;margin:4px 0"><b>Avec ton placard :</b> ${(r.du_placard || []).map(E).join(", ")}</p>${(r.a_acheter || []).length ? `<p style="font-size:14px;margin:4px 0"><b>À acheter :</b> ${(r.a_acheter || []).map(E).join(", ")}</p>` : ""}<ol style="padding-left:18px;font-size:14px">${(r.etapes || []).map(x => `<li>${E(x)}</li>`).join("")}</ol></div>`).join("")}</div><p class="muted" style="font-size:13px">Idées générées par IA : contrôle les cuissons, les allergènes et la fraîcheur des produits.</p></div>` : ""}`;
-};
-A["pl-keysave"] = () => { const i = document.querySelector('[data-in="pl-key"]'); const v = i && i.value.trim(); if (!v || !/^sk-ant-/.test(v)) return window.NZ.toast("Une clé Anthropic commence par sk-ant-."); try { localStorage.setItem(KEYN, v); } catch (e) {} window.NZ.toast("Clé enregistrée."); window.NZ.render(true); };
-A["pl-keydel"] = () => { try { localStorage.removeItem(KEYN); } catch (e) {} window.NZ.render(true); };
-A["pl-addbtn"] = () => { const i = $("#pladd"); const n = i && i.value.trim(); if (!n) return; if (!PL().some(p => p.toLowerCase() === n.toLowerCase())) PL().push(n.slice(0, 60)); window.NZ.save(); window.NZ.render(true); };
-I["pl-add"] = (t, e, ch) => { if (ch && t.value.trim() && e.type === "change") { const n = t.value.trim().slice(0, 60); if (!PL().some(p => p.toLowerCase() === n.toLowerCase())) PL().push(n); window.NZ.save(); window.NZ.render(true); } };
-A["pl-del"] = d => { const l = PL(), i = l.indexOf(d.n); if (i >= 0) l.splice(i, 1); window.NZ.save(); window.NZ.render(true); };
-A["pl-clear"] = () => { window.NZ.S.placard = []; window.NZ.save(); window.NZ.render(true); };
-A["pl-discard"] = () => { Z.pl.res = null; window.NZ.render(true); };
-I["pl-chk"] = t => { const p = Z.pl.res && Z.pl.res[+t.dataset.i]; if (p) { p.on = t.checked; t.closest("label").classList.toggle("on", t.checked); } };
-A["pl-accept"] = () => { (Z.pl.res || []).filter(p => p.on).forEach(p => { const n = String(p.nom).slice(0, 60); if (!PL().some(x => x.toLowerCase() === n.toLowerCase())) PL().push(n); }); Z.pl.res = null; window.NZ.save(); window.NZ.render(true); };
-A["pl-recipes"] = () => { const F = window.NZ.F; F.fridge = F.fridge || new Set(); let n = 0; PL().forEach(name => { const m = matchIng(name); if (m) { F.fridge.add(m.id); n++; } }); F.dtab = "frigo"; location.hash = "decouvrir"; window.NZ.toast(n ? n + " produits reliés aux recettes." : "Aucun produit relié : ajoute-les dans « Mon frigo »."); window.NZ.render(); };
-I["pl-photo"] = async (t, e, ch) => {
-  if (!ch) return; const files = [...(t.files || [])].slice(0, 6); if (!files.length) return;
-  Z.pl.busy = true; Z.pl.msg = ""; window.NZ.render(true); const found = new Map();
-  try { for (const f of files) { const data = await shrink(f), txt = await askClaude([{ type: "image", source: { type: "base64", media_type: "image/jpeg", data } }, { type: "text", text: PROMPT_SCAN }], 1500), o = parseJSON(txt); (o.produits || []).slice(0, 60).forEach(p => { const nom = String(p.nom || "").trim().slice(0, 60); if (!nom) return; const k = nom.toLowerCase(); if (!found.has(k)) found.set(k, { nom, quantite: String(p.quantite || "").slice(0, 30), confiance: clamp(+p.confiance || 0.5, 0, 1), on: (+p.confiance || 0.5) >= 0.4 }); }); } Z.pl.res = [...found.values()]; if (!Z.pl.res.length) Z.pl.msg = "Aucun produit reconnu sur ces photos."; }
-  catch (err) { Z.pl.msg = err.message || "Échec de l'analyse."; }
-  Z.pl.busy = false; window.NZ.render(true);
-};
-I["pl-key"] = () => {};
-A["pl-ideas"] = async () => {
-  const list = PL(); if (!list.length) return; Z.pl.busy = true; Z.pl.msg = ""; window.NZ.render(true);
-  try { const txt = await askClaude([{ type: "text", text: "Voici les produits dont je dispose : " + list.join(", ") + ". On suppose que j'ai sel, poivre, huile et eau. Propose 3 repas réalisables en utilisant surtout ces produits. Réponds par un seul objet JSON sans texte autour : {\"repas\":[{\"nom\":\"\",\"duree_min\":0,\"du_placard\":[],\"a_acheter\":[],\"etapes\":[\"3 à 6 étapes courtes\"]}]}. Cuissons sûres (volaille et viande hachée à cœur), en français." }], 2000); const o = parseJSON(txt); Z.pl.ideas = (o.repas || []).slice(0, 3); }
-  catch (err) { Z.pl.msg = err.message || "Échec."; }
-  Z.pl.busy = false; window.NZ.render(true);
-};
 
 /* ═════════════ CUISSON : choix d'appareils (sans photo) ═════════════ */
 const APPS = () => window.APPAREILS || [], appById = id => APPS().find(a => a[0] === id);
