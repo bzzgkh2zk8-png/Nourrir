@@ -4,8 +4,7 @@ const V = window.NZ_VIEWS = window.NZ_VIEWS || {}, A = window.NZ_ACTS = window.N
 const E = s => window.NZ.esc(s);
 const SA = () => window.SANTE;
 const Z = { tab: "besoins", g: "", q: "", sel: null, m: new Date().getMonth(), fam: null };
-const GROUPS = [["", "Tout"], ["carence", "Carences et apports"], ["sante", "Santé au quotidien"], ["vie", "Étapes de vie"]];
-const GN = { carence: "Carences et apports", sante: "Santé au quotidien", vie: "Étapes de vie" };
+const GROUPS = [["", "Tout"], ["carence", "Carences et apports"], ["sante", "Santé au quotidien"], ["chronique", "Maladies chroniques"], ["vie", "Étapes de vie"], ["event", "Situations et événements"]];
 const strip = t => String(t).replace(/\(.*?\)/g, "").trim();
 const N = t => window.NZ.norm(String(t));
 const link = (t, u) => u ? `<a class="link" href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(t)}</a>` : E(t);
@@ -15,12 +14,12 @@ const NOGOOD_PREG = ["saumon fume", "jambon cru", "saucisson", "chorizo", "rille
 
 /* plats qui contiennent le plus d'aliments d'une liste de mots-clés */
 function plats(kw, n, bad) {
-  const NZ = window.NZ, K = kw.map(k => N(strip(k))).filter(Boolean), B = (bad || []).map(N), by = NZ.byId || {};
+  const NZ = window.NZ, K = kw.map(k => N(strip(k))).filter(Boolean), B = (bad || []).map(N), BR = B.map(x => new RegExp("(^|[^a-z0-9])" + x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(s|x)?([^a-z0-9]|$)")), by = NZ.byId || {};
   const out = [];
   NZ.allRec().forEach(r => {
     if (!r.i || !r.i.length) return;
     const names = r.i.map(x => N((by[x[0]] && by[x[0]].n) || x[0])); names.push(N(r.n));
-    if (B.length && names.some(nm => B.some(b => nm.includes(b)))) return;
+    if (BR.length && names.some(nm => BR.some(re => re.test(nm)))) return;
     let sc = 0; K.forEach(k => { if (names.some(nm => nm.includes(k))) sc++; });
     if (sc >= 1) out.push([r, sc]);
   });
@@ -30,23 +29,27 @@ function plats(kw, n, bad) {
 }
 const platBlock = (kw, n, bad, intro) => { const l = plats(kw, n || 9, bad); return l.length ? `<div class="sec"><h2>Plats qui aident <small>${l.length}</small></h2><p class="muted" style="margin:0 0 12px;max-width:70ch">${E(intro || "Recettes du catalogue qui contiennent plusieurs des aliments cités ci-dessus.")}</p><div class="grid gauto">${l.map(window.NZ.recCard).join("")}</div></div>` : `<div class="empty">Aucune recette du catalogue ne combine assez de ces aliments. Essaie « J'ai ça chez moi » avec quelques-uns d'entre eux.</div>`; };
 
+const prof = () => { const S = window.NZ.S; if (!Array.isArray(S.sante)) S.sante = []; return S.sante; };
+const needBy = id => SA().needs.find(n => n.id === id);
 function listNeeds() {
   const q = N(Z.q), l = SA().needs.filter(x => (!Z.g || x.g === Z.g) && (!q || N([x.n, x.al, x.lead, x.foods.map(f => f[0]).join(" ")].join(" ")).includes(q)));
   if (!l.length) return '<div class="empty">Aucune fiche ne correspond. Essaie un mot plus court : fer, sommeil, tension, grossesse…</div>';
   return GROUPS.slice(1).map(g => { const k = l.filter(x => x.g === g[0]); return k.length ? `<div class="sec"><h2>${E(g[1])} <small>${k.length}</small></h2><div class="grid gauto">${k.map(x => `<button type="button" class="card" data-act="sa-sel" data-v="${x.id}" style="text-align:left;cursor:pointer;font:inherit;color:inherit"><div class="row" style="justify-content:space-between"><span style="font-size:26px">${x.e}</span>${evTag(x.ev)}</div><h3 style="margin:8px 0 4px">${E(x.n)}</h3><p class="muted" style="margin:0;font-size:13.5px;line-height:1.45">${E(x.lead.length > 150 ? x.lead.slice(0, x.lead.lastIndexOf(" ", 150)) + "…" : x.lead)}</p></button>`).join("")}</div></div>` : ""; }).join("");
 }
 function detail(x) {
-  const S = SA(), bad = x.id === "grossesse" ? NOGOOD_PREG : null;
+  const S = SA(), bad = x.bad || (x.id === "grossesse" || x.id === "preconception" || x.id === "allaitement" ? NOGOOD_PREG : null), inP = prof().includes(x.id);
   return `<p><button type="button" class="link" style="background:none;border:0;cursor:pointer" data-act="sa-close">← Toutes les fiches</button></p>
   <div class="row" style="gap:10px;align-items:center;margin:6px 0 10px"><span style="font-size:34px">${x.e}</span><h2 style="margin:0">${E(x.n)}</h2>${evTag(x.ev)}</div>
   <p class="lead" style="max-width:72ch">${E(x.lead)}</p>
+  <p><button type="button" class="btn ${inP ? "ghost" : "acc"} sm" data-act="sa-prof" data-v="${x.id}">${inP ? "✓ Dans mon profil · retirer" : "+ Ajouter à mon profil"}</button></p>
+  ${x.g === "chronique" ? note("Ton équipe soignante prime", "Si un médecin ou un diététicien t'a prescrit un régime, c'est lui qui fait foi. Ces repères sont généraux et ne remplacent pas ton suivi.", "") : ""}
   ${x.qui ? `<div class="card" style="margin:14px 0"><div class="lab">Qui est concerné</div><p style="margin:6px 0 0">${E(x.qui)}</p></div>` : ""}
   ${x.ref ? `<div class="card" style="margin:14px 0"><div class="lab">Repère</div><p style="margin:6px 0 0">${E(x.ref)}</p></div>` : ""}
   <div class="sec"><h2>Aliments à privilégier</h2><div class="card" style="padding:0"><table class="tbl" style="width:100%"><tbody>${x.foods.map(f => `<tr><td style="font-weight:600;width:38%">${E(f[0])}</td><td class="muted">${E(f[1])}</td></tr>`).join("")}</tbody></table></div></div>
   ${x.tips && x.tips.length ? `<div class="sec"><h2>Astuces</h2><ul style="padding-left:20px;line-height:1.7;max-width:76ch">${x.tips.map(t => `<li>${E(t)}</li>`).join("")}</ul></div>` : ""}
   ${x.care && x.care.length ? note("À savoir, précautions", x.care.map(E).join("<br><br>"), "") : ""}
-  ${bad ? note("Cuisson", "Les plats proposés écartent les aliments à risque connus pendant la grossesse. Vérifie tout de même la cuisson à cœur et l'origine pasteurisée des produits laitiers.", "safe") : ""}
-  ${platBlock(x.kw, 9, bad)}
+  ${bad === NOGOOD_PREG ? note("Cuisson", "Les plats proposés écartent les aliments à risque connus pendant la grossesse. Vérifie tout de même la cuisson à cœur et l'origine pasteurisée des produits laitiers.", "safe") : bad ? note("Plats filtrés", "Les plats proposés écartent les ingrédients de la liste à éviter pour ce besoin. Vérifie quand même les étiquettes des produits préparés.", "safe") : ""}
+  ${x.norec ? note("Plats", E(x.norec), "") : platBlock(x.kw, 9, bad)}
   <div class="sec"><h2>Sources</h2><ul style="padding-left:18px;font-size:14px;line-height:1.7">${(x.src || []).map(k => `<li>${link(S.src[k][0], S.src[k][1])}</li>`).join("")}</ul><p class="muted" style="font-size:12.5px;max-width:70ch">Niveau de preuve : ${E(S.ev[x.ev][0])}. ${E(S.ev[x.ev][1])}</p></div>
   ${note("Cadre", E(S.cadre))}`;
 }
@@ -54,6 +57,17 @@ function viewBesoins() {
   const x = SA().needs.find(n => n.id === Z.sel); if (x) return detail(x);
   return `<div class="bar"><input class="in" id="saq" data-in="sa-q" type="search" placeholder="fer, sommeil, tension, grossesse, fatigue…" value="${E(Z.q)}" aria-label="Chercher"></div>
   <div class="chips" style="margin:10px 0 18px">${GROUPS.map(g => `<button type="button" class="chip${Z.g === g[0] ? " on" : ""}" data-act="sa-g" data-v="${g[0]}">${g[1]}</button>`).join("")}</div><div id="sares">${listNeeds()}</div>`;
+}
+function viewProfil() {
+  const p = prof().map(needBy).filter(Boolean);
+  if (!p.length) return `<div class="empty">Ton profil est vide. Ouvre une fiche et touche « Ajouter à mon profil » : tu peux en cumuler plusieurs (par exemple fer + grossesse, ou cholestérol + sport).</div>`;
+  const kw = [...new Set(p.flatMap(x => x.kw))], bad = [...new Set(p.flatMap(x => x.bad || (["grossesse", "preconception", "allaitement"].includes(x.id) ? NOGOOD_PREG : [])))], norec = p.filter(x => x.norec);
+  return `<p class="lead" style="max-width:74ch">Des plats qui cumulent des aliments utiles pour tous tes besoins, et les précautions de chaque fiche au même endroit.</p>
+  <div class="chips" style="margin:12px 0 18px">${p.map(x => `<button type="button" class="chip on" data-act="sa-prof" data-v="${x.id}" title="Retirer">${x.e} ${E(x.n)} ✕</button>`).join("")}</div>
+  ${norec.length ? note("Régimes encadrés", "Pour " + norec.map(x => E(x.n)).join(", ") + " : suis d'abord le régime donné par ton équipe soignante. Les plats ci-dessous ne tiennent pas compte de ces besoins.", "") : ""}
+  ${platBlock(kw, 15, bad, "Recettes du catalogue qui contiennent le plus des aliments cités dans tes fiches.")}
+  <div class="sec"><h2>Précautions de ton profil</h2><div class="grid gauto">${p.filter(x => x.care && x.care.length).map(x => `<div class="card"><div class="lab" style="margin-bottom:6px">${x.e} ${E(x.n)}</div><ul style="padding-left:18px;margin:0;font-size:14px;line-height:1.6">${x.care.map(c => `<li>${E(c)}</li>`).join("")}</ul><p style="margin:8px 0 0"><button type="button" class="link" style="background:none;border:0;cursor:pointer;padding:0" data-act="sa-open" data-v="${x.id}">Ouvrir la fiche →</button></p></div>`).join("")}</div></div>
+  ${note("Cadre", E(SA().cadre))}`;
 }
 function viewSaison() {
   const S = SA(), m = S.saison[Z.m], kw = m.l.concat(m.f);
@@ -90,12 +104,14 @@ function viewSources() {
   ${note("Niveaux de preuve", Object.values(S.ev).map(e => `<b>${E(e[0])}</b> : ${E(e[1])}`).join("<br>"), "")}${note("Cadre", E(S.cadre))}`;
 }
 V.sante = function () {
-  const T = [["besoins", "🩺 Mes besoins"], ["saison", "🍂 Saisons"], ["anti", "🫐 Antioxydants"], ["medic", "💊 Médicaments"], ["mythes", "🧪 Idées reçues"], ["sources", "📚 Sources"]];
-  const body = Z.tab === "besoins" ? viewBesoins() : Z.tab === "saison" ? viewSaison() : Z.tab === "anti" ? viewAnti() : Z.tab === "medic" ? viewMedic() : Z.tab === "mythes" ? viewMythes() : viewSources();
+  const T = [["besoins", "🩺 Mes besoins"], ["profil", "⭐ Mon profil" + (prof().length ? " (" + prof().length + ")" : "")], ["saison", "🍂 Saisons"], ["anti", "🫐 Antioxydants"], ["medic", "💊 Médicaments"], ["mythes", "🧪 Idées reçues"], ["sources", "📚 Sources"]];
+  const body = Z.tab === "besoins" ? viewBesoins() : Z.tab === "profil" ? viewProfil() : Z.tab === "saison" ? viewSaison() : Z.tab === "anti" ? viewAnti() : Z.tab === "medic" ? viewMedic() : Z.tab === "mythes" ? viewMythes() : viewSources();
   return window.NZ.head("13", "Santé", "Manger selon tes besoins", "Carences, saisons, tension, cholestérol, sommeil, grossesse, antioxydants : ce qui est démontré, ce qui est une piste, et ce qui est un mythe. Avec des plats du catalogue pour chaque besoin.") +
     note("Repères généraux, pas un avis médical", E(SA().cadre), "") +
     `<div class="chips" style="margin-bottom:18px">${T.map(t => `<button type="button" class="chip${Z.tab === t[0] ? " on" : ""}" data-act="sa-tab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>` + body;
 };
+A["sa-prof"] = d => { const l = prof(), i = l.indexOf(d.v); if (i >= 0) l.splice(i, 1); else l.push(d.v); window.NZ.save(); window.NZ.render(true); };
+A["sa-open"] = d => { Z.tab = "besoins"; Z.sel = d.v; window.NZ.render(true); try { window.scrollTo(0, 0); } catch (_) { } };
 A["sa-tab"] = d => { Z.tab = d.v; Z.sel = null; window.NZ.render(true); };
 A["sa-sel"] = d => { Z.sel = d.v; window.NZ.render(true); try { window.scrollTo(0, 0); } catch (_) { } };
 A["sa-close"] = () => { Z.sel = null; window.NZ.render(true); };

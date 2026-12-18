@@ -36,3 +36,5 @@ Base NOURRIR (21 thèmes, Plats du monde, Sport, Atelier, Sans porc, Liste de co
 v12 : Recettes d'époque et Archéologie expérimentale fusionnées en une page à onglets ; Botanique avec 6 plantes animées ; 18 typographies au choix dans le menu 🎨.
 
 v13 : page Santé (32 fiches besoins, saisons, antioxydants, interactions médicaments, idées reçues, sources).
+
+v15 : Santé étendue (65 fiches : maladies chroniques, situations de vie), Mon profil multi-besoins.
