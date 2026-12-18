@@ -23,3 +23,8 @@ Textes de l'encyclopédie issus de Wikipédia, sous licence CC BY-SA 4.0 (https:
 - `quiz.js` : quiz de culture culinaire.
 - Thèmes : Nuit, Papier, Ardoise, Terre, Sauge (variables CSS dans `index.html`).
 - Les références d'archéologie expérimentale sont citées au niveau de l'ouvrage, de mémoire : à recouper avec l'édition citée.
+
+## Contenu récent
+- Pages Sport, Enfants, Chiens & chats, Mon placard (photos, avec clé API personnelle), Partage et sauvegarde.
+- Cuisson : 65 appareils et ustensiles à choisir dans une liste (sans photo).
+- Archéologie expérimentale : 64 reconstitutions sourcées (sources citées de mémoire, au niveau de l'ouvrage).
