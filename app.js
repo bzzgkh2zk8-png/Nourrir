@@ -113,7 +113,7 @@ function spark(h) {
 }
 
 /* ───── navigation ───── */
-const PAGES = [["accueil", "Accueil", "Accueil"], ["repertoire", "Ingrédients", "Fiches"], ["recettes", "Recettes", "Recettes"], ["liste", "Liste de courses", "Courses"], ["assistant", "J'ai ça chez moi", "Assistant"], ["plats", "Plats du monde", "Plats"], ["sport", "Sport", "Sport"], ["plansport", "Mon plan sport", "Plan sport"], ["enfants", "Enfants", "Enfants"], ["animaux", "Chiens & chats", "Animaux"], ["decouvrir", "Découvrir", "Découvrir"], ["carnet", "Carnet", "Carnet"], ["atelier", "Archéologie expérimentale", "Archéo"], ["archeo", "Reconstitutions historiques", "Recettes d'époque"], ["cuisson", "Cuisson", "Cuisson"], ["prix", "Prix", "Prix"], ["budget", "Budget", "Budget"], ["partage", "Partager & sauvegarder", "Partage"]];
+const PAGES = [["accueil", "Accueil", "Accueil"], ["repertoire", "Ingrédients", "Fiches"], ["recettes", "Recettes", "Recettes"], ["liste", "Liste de courses", "Courses"], ["assistant", "J'ai ça chez moi", "Assistant"], ["plats", "Plats du monde", "Plats"], ["sport", "Sport", "Sport"], ["plansport", "Mon plan sport", "Plan sport"], ["enfants", "Enfants", "Enfants"], ["animaux", "Chiens & chats", "Animaux"], ["decouvrir", "Découvrir", "Découvrir"], ["carnet", "Carnet", "Carnet"], ["atelier", "Archéologie expérimentale", "Archéo"], ["cuisson", "Cuisson", "Cuisson"], ["prix", "Prix", "Prix"], ["budget", "Budget", "Budget"], ["partage", "Partager & sauvegarder", "Partage"]];
 function route() { const h = location.hash.slice(1) || "accueil";
   if (h === "catalogue") return { k: "repertoire" };
   if (h === "fiches") return { k: "fiches" };
@@ -122,8 +122,9 @@ function route() { const h = location.hash.slice(1) || "accueil";
   if (h.startsWith("recette-")) return { k: "recette", id: h.slice(8) };
   if (h === "fiches") return { k: "fiches" }; if (h === "atelier") return { k: "atelier" };
   if (h.startsWith("archeo-")) return { k: "archeofiche", id: h.slice(7) };
+  if (h === "archeo") { F.atab = "recon"; try { history.replaceState(null, "", "#atelier"); } catch (e) { } return { k: "atelier" }; }
   return { k: PAGES.some(p => p[0] === h) ? h : "accueil" }; }
-function activeNav(r) { return (r.k === "archeofiche") ? "archeo" : (r.k === "fiche" || r.k === "fiches" || r.k === "catalogue" || r.k === "aliment") ? "repertoire" : r.k === "recette" ? "recettes" : r.k; }
+function activeNav(r) { return (r.k === "archeofiche") ? "atelier" : (r.k === "fiche" || r.k === "fiches" || r.k === "catalogue" || r.k === "aliment") ? "repertoire" : r.k === "recette" ? "recettes" : r.k; }
 function chrome() {
   const r = route(), a = activeNav(r);
   const counts = { liste: S.plan.length, plats: (window.FICHES || []).length, repertoire: CAT ? CAT.items.length : ING.length, recettes: allRec().length, carnet: Object.keys(S.fav).length + S.notes.length, cuisson: S.tools.length, prix: ING.filter(x => needsCheck(x.id)).length, budget: S.plan.length };
@@ -135,7 +136,7 @@ function chrome() {
 let lastKey = "";
 function render(keepScroll) {
   const r = route(); let h = "";
-  try { h = ((window.NZ_VIEWS || {})[r.k] || ({ accueil: vHome, repertoire: vCatalogue, fiches: vRep, recettes: vRecs, assistant: vAssistant, courses: vCourses, plats: vPlats, decouvrir: vDecouvrir, carnet: vCarnet, atelier: vAtelier, archeo: vArcheo, archeofiche: vArcheoFiche, cuisson: vCuisson, prix: vPrix, budget: vBudget, liste: vListe, sport: vSport, fiche: vFiche, recette: vRecette, catalogue: vCatalogue, aliment: vAliment })[r.k])(r); }
+  try { h = ((window.NZ_VIEWS || {})[r.k] || ({ accueil: vHome, repertoire: vCatalogue, fiches: vRep, recettes: vRecs, assistant: vAssistant, courses: vCourses, plats: vPlats, decouvrir: vDecouvrir, carnet: vCarnet, atelier: vAtelier, archeofiche: vArcheoFiche, cuisson: vCuisson, prix: vPrix, budget: vBudget, liste: vListe, sport: vSport, fiche: vFiche, recette: vRecette, catalogue: vCatalogue, aliment: vAliment })[r.k])(r); }
   catch (e) { h = `<div class="empty">Une erreur s'est produite à l'affichage : ${esc(e.message)}</div>`; }
   const v = $("#view"); document.querySelectorAll("body>.fback,body>.fpanel").forEach(e => e.remove()); v.innerHTML = h; v.querySelectorAll(".fback,.fpanel").forEach(e => { if (innerWidth <= 760) document.body.appendChild(e); }); chrome();
   const key = r.k + (r.id || "");
@@ -568,32 +569,28 @@ const CERT = { A: ["Attestée", "good", "La recette est écrite dans une source 
 function archSrcLine(k) { const s = (window.ARCH_SRC || {})[k]; return s ? `<li><b>${esc(s.n)}</b> <span class="muted">· ${esc(s.a)} · ${esc(s.d)}</span><br><span class="muted" style="font-size:13px">${esc(s.t)} — ${esc(s.r)}</span></li>` : ""; }
 function archCard(a) { const c = CERT[a.cert] || CERT.R;
   return `<a class="card rc" href="#archeo-${a.id}" style="text-decoration:none;color:inherit"><div class="row" style="gap:6px"><span class="tag ${c[1]}">${c[0]}</span><span class="tag">${esc(a.when)}</span></div><h3 style="margin:8px 0 4px">${esc(a.n)}</h3><p class="muted" style="font-size:13px;margin:0">${esc(a.where)} · ${(a.src || []).length} source${(a.src || []).length > 1 ? "s" : ""}</p></a>`; }
-function archFiltered() { const P = NSearch.prep(F.aq || "");
+function archFiltered() { const P = NSearch.prep(F.xq || "");
   let l = (window.ARCHX || []).filter(a => (!F.aper || a.per === F.aper) && (!F.acert || a.cert === F.acert));
   if (P.length) l = l.map(a => [a, NSearch.score(P, NSearch.N([a.n, a.per, a.where, a.when, a.orig, (a.src || []).map(k => ((window.ARCH_SRC || {})[k] || {}).n + " " + ((window.ARCH_SRC || {})[k] || {}).a).join(" "), a.note || "", a.i.map(x => x[0] + " " + x[2]).join(" ")].join(" ")), NSearch.N(a.n))]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).map(x => x[0]);
   return l; }
 function archList() { const l = archFiltered();
   return `<p class="muted mono" style="font-size:12px;margin:0 0 12px">${l.length} reconstitution${l.length > 1 ? "s" : ""}</p>` + (l.length ? `<div class="grid gauto">${l.map(archCard).join("")}</div>` : '<div class="empty">Aucune reconstitution ne correspond. Essaie un ingrédient (« lentille », « miel ») ou une époque.</div>'); }
-function archSubsRes() { const P = NSearch.prep(F.asq || ""), L = window.ARCH_SUBS || [];
+function archSubsRes() { const P = NSearch.prep(F.xsq || ""), L = window.ARCH_SUBS || [];
   const l = L.filter(r => !P.length || NSearch.test(P, NSearch.N(r.slice(0, 5).join(" "))));
   const cats = [...new Set(l.map(r => r[0]))];
   return l.length ? cats.map(c => `<div class="sec"><h2>${esc(c)} <small>${l.filter(r => r[0] === c).length}</small></h2><div class="card" style="padding:0;overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Ancien</th><th>C'est</th><th>Aujourd'hui</th><th>Remarque</th></tr></thead><tbody>${l.filter(r => r[0] === c).map(r => `<tr><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[5] ? '<span class="tag bad">Attention</span> ' : ""}${esc(r[4] || "")}</td></tr>`).join("")}</tbody></table></div></div>`).join("") : '<div class="empty">Aucun substitut ne correspond.</div>'; }
-function vArcheo() {
-  const T = [["recettes", "🏺 Reconstitutions"], ["frise", "⏳ Frise"], ["subs", "🔁 Substituts"], ["sources", "📚 Sources"], ["compo", "🧪 Composer"]], tab = F.xtab || "recettes", all = window.ARCHX || [];
-  let body = "";
-  if (tab === "recettes") body = `<div class="bar"><input class="in" id="aq" data-in="aq" type="search" placeholder="lentille, miel, Apicius, bière…" value="${esc(F.aq || "")}" aria-label="Chercher"></div>
-    <div class="chips" style="margin-bottom:10px"><button type="button" class="chip${F.aper ? "" : " on"}" data-act="aper" data-v="">Toutes les époques</button>${PERIODS.map(p => `<button type="button" class="chip${F.aper === p ? " on" : ""}" data-act="aper" data-v="${esc(p)}">${esc(p)} <span class="mono" style="opacity:.6">${all.filter(a => a.per === p).length}</span></button>`).join("")}</div>
+function vReconBody(tab) {
+  const all = window.ARCHX || []; let body = "";
+  if (tab === "recon") body = `<p class="muted" style="max-width:72ch;margin:0 0 14px">${all.length} reconstitutions sourcées de la Préhistoire au XXe siècle, avec le degré de certitude de chacune, les ingrédients d'origine, leurs équivalents d'aujourd'hui et les sources.</p>
+    <div class="bar"><input class="in" id="xq" data-in="xq" type="search" placeholder="lentille, miel, Apicius, bière…" value="${esc(F.xq || "")}" aria-label="Chercher"></div>
+    <div class="chips" style="margin:10px 0"><button type="button" class="chip${F.aper ? "" : " on"}" data-act="aper" data-v="">Toutes les époques</button>${PERIODS.map(p => `<button type="button" class="chip${F.aper === p ? " on" : ""}" data-act="aper" data-v="${esc(p)}">${esc(p)}</button>`).join("")}</div>
     <div class="chips" style="margin-bottom:18px">${[["", "Toute certitude"], ["A", "Attestées"], ["R", "Reconstituées"], ["H", "Hypothétiques"]].map(c => `<button type="button" class="chip${(F.acert || "") === c[0] ? " on" : ""}" data-act="acert" data-v="${c[0]}">${c[1]}</button>`).join("")}</div>
+    <div class="note" style="margin-bottom:18px"><div><div class="lab" style="margin-bottom:4px">À lire d'abord</div><p>Les quantités sont des reconstitutions modernes : aucune source ancienne ne les donne. Les références sont citées au niveau de l'ouvrage, sans numéro de page : vérifie-les avant de les republier.</p></div></div>
     <div id="res">${archList()}</div>`;
-  else if (tab === "frise") body = PERIODS.map(p => { const a = all.filter(x => x.per === p), o = allRec().filter(r => r.per === p);
-    return `<div class="sec"><h2>${esc(p)} <small>${a.length} reconstitution${a.length > 1 ? "s" : ""} sourcée${a.length > 1 ? "s" : ""} · ${o.length} adaptation${o.length > 1 ? "s" : ""}</small></h2>${a.length ? `<div class="grid gauto">${a.map(archCard).join("")}</div>` : ""}${o.length ? `<p class="muted" style="font-size:13px;margin:12px 0 6px">Adaptations modernes (sans source précise) :</p><div class="chips">${o.map(r => `<a class="chip" href="#recette-${r.id}" style="text-decoration:none">${esc(r.n)}</a>`).join("")}</div>` : ""}</div>`; }).join("");
-  else if (tab === "subs") body = `<div class="bar"><input class="in" id="asq" data-in="asq" type="search" placeholder="Chercher un ingrédient ancien : garum, verjus, maniguette…" value="${esc(F.asq || "")}" aria-label="Chercher"></div><div id="res">${archSubsRes()}</div>`;
+  else if (tab === "subs") body = `<div class="bar"><input class="in" id="xsq" data-in="xsq" type="search" placeholder="Chercher un ingrédient ancien : garum, verjus, maniguette…" value="${esc(F.xsq || "")}" aria-label="Chercher"></div><div id="res" style="margin-top:14px">${archSubsRes()}</div>`;
   else if (tab === "sources") { const S_ = window.ARCH_SRC || {}, keys = Object.keys(S_), types = ["Texte", "Archéologie", "Étude"];
-    body = `<p class="muted" style="max-width:70ch">Chaque source est donnée au niveau de l'ouvrage (titre, auteur, date, édition de référence). Les numéros de page ne sont pas donnés : à retrouver dans l'édition citée.</p>` + types.map(t => { const ks = keys.filter(k => S_[k].t === t); return ks.length ? `<div class="sec"><h2>${t === "Texte" ? "Textes anciens" : t === "Archéologie" ? "Archéologie et analyses" : "Études modernes"} <small>${ks.length}</small></h2><div class="grid gauto">${ks.map(k => { const s = S_[k], u = all.filter(a => (a.src || []).includes(k)); return `<div class="card"><div class="lab">${esc(s.d)}</div><h3 style="margin:4px 0">${esc(s.n)}</h3><p class="muted" style="font-size:13px;margin:0 0 6px">${esc(s.a)}</p><p style="font-size:13.5px;margin:0 0 8px">${esc(s.x)}</p><p class="muted" style="font-size:12.5px;margin:0 0 8px">Édition : ${esc(s.r)}</p>${u.length ? `<div class="chips">${u.map(a => `<a class="chip" href="#archeo-${a.id}" style="text-decoration:none">${esc(a.n)}</a>`).join("")}</div>` : ""}</div>`; }).join("")}</div></div>` : ""; }).join(""); }
-  else body = `<p class="muted" style="max-width:70ch">Compose ta propre recette avec les ingrédients du répertoire, calcule son coût et garde-la dans ton carnet.</p><a class="btn acc" href="#atelier" style="margin-top:12px">Ouvrir le composeur de recettes</a>`;
-  return head("04", "Archéologie expérimentale", "Cuisiner le passé", `${all.length} reconstitutions sourcées de la Préhistoire au XXe siècle, avec le degré de certitude de chacune, les ingrédients d'origine, leurs substituts d'aujourd'hui et les sources à consulter.`) +
-    `<div class="seg" style="margin-bottom:18px">${T.map(t => `<a href="#archeo" data-act="xtab" data-v="${t[0]}" class="${tab === t[0] ? "on" : ""}">${t[1]}</a>`).join("")}</div>` +
-    `<div class="note" style="margin-bottom:22px"><div><div class="lab" style="margin-bottom:4px">À lire d'abord</div><p>Les quantités sont des reconstitutions modernes : aucune source ancienne ne les donne. Les références sont citées de mémoire à partir d'ouvrages réels ; recoupe-les avec l'édition indiquée avant de les reprendre ailleurs.</p></div></div>` + body;
+    body = `<p class="muted" style="max-width:70ch">Chaque source est donnée au niveau de l'ouvrage (titre, auteur, date, édition de référence). Les numéros de page ne sont pas donnés : à retrouver dans l'édition citée.</p>` + types.map(t => { const k = keys.filter(x => (S_[x].k || "Texte") === t); return k.length ? `<div class="sec"><h2>${t === "Texte" ? "Textes anciens" : t === "Archéologie" ? "Archéologie" : "Études modernes"} <small>${k.length}</small></h2><div class="card"><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7">${k.map(x => `<li>${archSrcLine(x)}</li>`).join("")}</ul></div></div>` : ""; }).join(""); }
+  return body;
 }
 function vArcheoFiche(r) {
   const a = (window.ARCHX || []).find(x => x.id === r.id); if (!a) return `<div class="empty">Cette reconstitution n'existe pas. <a class="link" href="#archeo">Retour</a></div>`;
@@ -605,7 +602,7 @@ function vArcheoFiche(r) {
   <div class="grid g2 sec"><div class="card prose"><div class="lab" style="margin-bottom:8px">Ce que disent les sources</div><p>${esc(a.orig)}</p></div>
   <div class="card"><div class="lab" style="margin-bottom:8px">Sources</div><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">${(a.src || []).map(archSrcLine).join("")}</ul></div></div>
   <div class="sec"><h2>Ingrédients : d'hier à aujourd'hui</h2><div class="card" style="padding:0;overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>À l'époque</th><th>Quantité proposée</th><th>Aujourd'hui</th></tr></thead><tbody>${a.i.map(x => `<tr><td><b>${esc(x[0])}</b></td><td class="mono">${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join("")}</tbody></table></div>
-  <p class="muted" style="font-size:13px;margin-top:8px">Les ingrédients anciens introuvables sont détaillés dans <a class="link" href="#archeo" data-act="xtab" data-v="subs">Substituts</a>.</p></div>
+  <p class="muted" style="font-size:13px;margin-top:8px">Les ingrédients anciens introuvables sont détaillés dans <a class="link" href="#atelier" data-act="atab" data-v="subs">Substituts</a>.</p></div>
   <div class="sec"><h2>Méthode</h2><div class="card prose"><ol>${a.e.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div></div>
   ${a.note ? `<div class="sec"><div class="card"><div class="lab" style="margin-bottom:6px">Notes d'expérimentation</div><p style="margin:0">${esc(a.note)}</p></div></div>` : ""}
   <div class="sec"><div class="note"><div><div class="lab" style="margin-bottom:6px">Sécurité</div><p>${esc(a.sf || "Pas de précaution particulière au-delà de l'hygiène habituelle.")}</p></div></div></div>
@@ -639,11 +636,12 @@ function vCompose() {
 
 /* ───── ARCHÉOLOGIE EXPÉRIMENTALE ───── */
 function vAtelier() {
-  const t = F.atab || "frise", tabs = [["frise", "🏺 Époques"], ["aliments", "🌱 Arrivée des aliments"], ["subs", "🔁 Introuvables et substituts"], ["anachro", "🔎 Vérifier une recette"], ["compose", "✍️ Composer une recette"]];
+  const t = F.atab || "frise", tabs = [["frise", "⏳ Époques"], ["recon", "🏺 Reconstitutions sourcées"], ["aliments", "🌱 Arrivée des aliments"], ["subs", "🔁 Substituts"], ["sources", "📚 Sources"], ["anachro", "🔎 Vérifier une recette"], ["compose", "✍️ Composer"]];
   const bar = `<div class="chips" style="margin-bottom:18px">${tabs.map(a => `<button type="button" class="chip${t === a[0] ? " on" : ""}" data-act="atab" data-v="${a[0]}">${a[1]}</button>`).join("")}</div>`;
   const lead = "Reconstituer des recettes de la Préhistoire au XXe siècle : quels aliments existaient, avec quels gestes, d'après quelles sources. Chaque recette dit si elle est attestée, reconstituée ou de tradition.";
+  window.NZ_ATAB_OK = 1;
   let body = "";
-  if (t === "frise") body = vAEras(); else if (t === "aliments") body = vAFoods(); else if (t === "subs") body = vALost(); else if (t === "anachro") body = vACheck(); else body = vCompose();
+  if (t === "frise") body = vAEras(); else if (t === "recon" || t === "sources") body = vReconBody(t); else if (t === "aliments") body = vAFoods(); else if (t === "subs") body = vALost() + `<div class="sec"><h2>Table des substituts</h2>${vReconBody("subs")}</div>`; else if (t === "anachro") body = vACheck(); else body = vCompose();
   return head("04", "Archéologie expérimentale", "Cuisiner à travers les siècles", lead) + bar + body;
 }
 function vAEras() {
@@ -657,7 +655,8 @@ function vAEras() {
   <div class="card" style="margin-bottom:16px"><div class="lab" style="margin-bottom:8px">Sources de cette époque</div><ul style="margin:0;padding-left:18px;font-size:14px">${srcLinks(e.src)}</ul></div>
   <div class="row" style="margin:10px 0 12px;justify-content:space-between"><h2 style="margin:0">Recettes <small>${all.length}</small></h2><div class="chips"><button type="button" class="chip${tier ? "" : " on"}" data-act="atier" data-v="">Toutes</button>${["A", "B", "C"].map(k => `<button type="button" class="chip${tier === k ? " on" : ""}" data-act="atier" data-v="${k}">${TIERN[k][0]} ${cnt(k)}</button>`).join("")}</div></div>
   <p class="muted" style="font-size:13px;margin:0 0 12px">${Object.values(TIERN).map(x => "<b>" + x[0] + "</b> : " + esc(x[1])).join(" ")}</p>
-  ${rs.length ? `<div class="grid gauto">${rs.map(recCard).join("")}</div>` : '<div class="empty">Aucune recette pour ce filtre.</div>'}`;
+  ${rs.length ? `<div class="grid gauto">${rs.map(recCard).join("")}</div>` : '<div class="empty">Aucune recette pour ce filtre.</div>'}
+  ${(window.ARCHX || []).filter(a => a.per === e.n).length ? `<div class="sec"><h2>Reconstitutions sourcées <small>${(window.ARCHX || []).filter(a => a.per === e.n).length}</small></h2><div class="grid gauto">${(window.ARCHX || []).filter(a => a.per === e.n).map(archCard).join("")}</div></div>` : ""}`;
 }
 function vAFoods() {
   const q = norm(F.aq || ""), l = AR.IN.filter(x => !q || norm(x.n + " " + x.note + " " + x.subs.join(" ")).includes(q)), nm = j => AR.ERAS[j].n;
@@ -1101,7 +1100,7 @@ function vCarnet() {
 }
 
 /* ───── événements ───── */
-function resUpdate() { const r = route().k; const el = $("#res"); if (!el) return; el.innerHTML = (r === "catalogue" || r === "repertoire") ? catRes() : r === "fiches" ? repList() : r === "archeo" ? archList() : r === "recettes" ? recList() : r === "plats" ? platList() : r === "assistant" || r === "courses" ? "" : pList().map(pRow).join("") || '<tr><td colspan="7"><div class="empty" style="border:0">Rien à afficher.</div></td></tr>'; }
+function resUpdate() { const r = route().k; const el = $("#res"); if (!el) return; el.innerHTML = (r === "catalogue" || r === "repertoire") ? catRes() : r === "fiches" ? repList() : r === "recettes" ? recList() : r === "plats" ? platList() : r === "assistant" || r === "courses" ? "" : pList().map(pRow).join("") || '<tr><td colspan="7"><div class="empty" style="border:0">Rien à afficher.</div></td></tr>'; }
 document.addEventListener("click", e => {
   const pa = e.target.closest("[data-pal]"); if (pa) { const it = palRes[+pa.dataset.pal]; if (it) { if (it.e != null) { F.atab = "frise"; F.aera = it.e; } else if (it.a) { F.atab = "aliments"; F.aq = it.a; } else if (it.k === "Introuvable") F.atab = "subs"; } palClose(); render(true); return; }
   if (e.target.id === "pal") { palClose(); return; }
@@ -1175,7 +1174,7 @@ document.addEventListener("click", e => {
   if (a === "fcat") { F.fcat = d.v; return render(true); } if (a === "fseason") { F.fseason = !F.fseason; return render(true); }
   if (a === "rcat") { F.rcat = d.v; return render(true); } if (a === "kqcat") { F.kq = { cat: d.v, deck: null, i: 0, sel: -1, sc: 0 }; return render(true); } if (a === "kqstart") { const k = F.kq || (F.kq = { cat: "mix" }); k.deck = kqGen(k.cat); k.i = 0; k.sel = -1; k.sc = 0; return render(true); } if (a === "kqans") { const k = F.kq; if (k.sel >= 0) return; k.sel = +d.j; if (k.sel === k.deck[k.i].a) k.sc++; return render(true); } if (a === "kqnext") { const k = F.kq; k.i++; k.sel = -1; return render(true); }
   if (a === "atab") { F.atab = d.v; return render(true); } if (a === "aera") { F.aera = +d.v; return render(true); } if (a === "atier") { F.atier = d.v; return render(true); } if (a === "atgo") { F.atab = "frise"; F.aera = AR.ERAIDX[d.v] || 0; return; } if (a === "gogrp") { F.cg = d.v; F.cl = ""; F.cq = ""; F.cshow = 90; location.hash = "repertoire"; return; } if (a === "gocat") { F.fcat = d.v; location.hash = "repertoire"; return; } if (a === "godiet") { F.rdiet = d.v; location.hash = "recettes"; return; } if (a === "rdiet") { F.rdiet = d.v; return render(true); } if (a === "rveg") { F.rveg = !F.rveg; return render(true); }
-  if (a === "xtab") { F.xtab = d.v; if (location.hash !== "#archeo") { location.hash = "archeo"; return; } return render(true); }
+  if (a === "xtab") { F.atab = d.v; if (location.hash !== "#atelier") { location.hash = "atelier"; return; } return render(true); }
   if (a === "aper") { F.aper = d.v; return render(true); } if (a === "acert") { F.acert = d.v; return render(true); }
   if (a === "pcat") { F.pcat = d.v; return render(true); } if (a === "pstale") { F.pstale = !F.pstale; return render(true); }
   if (a === "port") { const r = recById(d.r), p = Math.max(1, (F.portions[d.r] || r.po) + +d.d); F.portions[d.r] = p; return render(true); }
@@ -1209,14 +1208,14 @@ document.addEventListener("click", e => {
 function onIn(e) {
   const t = e.target, k = t.dataset.in; if (!k) return; const ch = e.type === "change", d = t.dataset;
   if (window.NZ_INS && window.NZ_INS[k]) return window.NZ_INS[k](t, e, ch);
-  if ((k === "aq" || k === "asq" || k === "fq" || k === "rq" || k === "pq" || k === "cq" || k === "tq") && ch) return;
+  if ((k === "aq" || k === "asq" || k === "xq" || k === "xsq" || k === "fq" || k === "rq" || k === "pq" || k === "cq" || k === "tq") && ch) return;
   if (k === "nt") { F.nd.t = t.value; return; } if (k === "nx") { F.nd.x = t.value; return; } if (k === "nk") { F.nd.k = t.value; return; }
   if (k === "rnote") { if (ch) { const o = S.rn[d.r] || (S.rn[d.r] = {}); o.n = t.value; save(); toast("Remarque enregistrée."); } return; }
   if (k === "aq") { F.aq = t.value; render(true); const e2 = document.querySelector("[data-in=aq]"); if (e2) { e2.focus(); e2.setSelectionRange(e2.value.length, e2.value.length); } return; } if (k === "acr" && ch) { F.acr = t.value; const r0 = recById(t.value); F.ace = AR.ERAIDX[r0.per]; return render(true); } if (k === "ace" && ch) { F.ace = +t.value; return render(true); }
   if (k === "lq") { F.lq = t.value; render(true); const e2 = document.querySelector("[data-in=lq]"); if (e2) { e2.focus(); e2.setSelectionRange(e2.value.length, e2.value.length); } return; }
   if (k === "pers2" && ch) { S.persons = Math.max(1, Math.min(12, +t.value || 1)); save(); return render(true); }
   if (k === "qdiet") { F.quiz.diet = t.value; return; }
-  if (k === "aq") { F.aq = t.value; return resUpdate(); } if (k === "asq") { F.asq = t.value; return $("#res").innerHTML = archSubsRes(); }
+  if (k === "xq") { F.xq = t.value; return $("#res").innerHTML = archList(); } if (k === "xsq") { F.xsq = t.value; return $("#res").innerHTML = archSubsRes(); }
   if (k === "smood") { F.sur.mood = +t.value; return; } if (k === "sdiet" && ch) { F.sur.diet = t.value; return; } if (k === "smax" && ch) { F.sur.maxp = +t.value; return; } if (k === "sreg" && ch) { F.sur.reg = t.value; return; }
   if (k === "fadd") { if (!ch) return; const x = FRIDGE_LIST().find(z => norm(z.n) === norm(t.value.trim())); if (x) { F.fridge.add(x.id); return render(true); } return; }
   if (k === "tname") { F.tname = t.value; return; } if (k === "tsel") { F.tsel = t.value; return render(true); }
@@ -1270,15 +1269,45 @@ let applySkin = function (k) {
   if (!document.getElementById("th-css") && window.THEMECSS) { const st = document.createElement("style"); st.id = "th-css"; st.textContent = window.THEMECSS; document.head.appendChild(st); }
   const t = themeOf(k); if (t && t.gf && !document.getElementById("thf-" + k)) { const l = document.createElement("link"); l.id = "thf-" + k; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?" + t.gf.replace(/&amp;/g, "&") + "&display=swap"; document.head.appendChild(l); }
 };
+const FONTS = [
+  ["", "Celle du thème", "", "", ""],
+  ["editorial", "Éditorial · Fraunces", "Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,800;1,9..144,500", "Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400", "'Fraunces'|'Newsreader'|'Newsreader'"],
+  ["livre", "Livre ancien · Playfair", "Playfair+Display:ital,wght@0,500;0,800;1,500", "Lora:ital,wght@0,400;0,600;1,400", "'Playfair Display'|'Lora'|'Lora'"],
+  ["garamond", "Garamond élégant", "Cormorant+Garamond:ital,wght@0,500;0,700;1,500", "EB+Garamond:ital,wght@0,400;0,600;1,400", "'Cormorant Garamond'|'EB Garamond'|'EB Garamond'"],
+  ["magazine", "Magazine · DM Serif", "DM+Serif+Display:ital@0;1", "DM+Sans:wght@400;500;700", "'DM Serif Display'|'DM Sans'|'DM Sans'"],
+  ["carnet", "Carnet manuscrit", "Caveat+Brush", "Nunito:wght@400;600;800", "'Caveat Brush'|'Nunito'|'Nunito'"],
+  ["marqueur", "Marqueur · Permanent", "Permanent+Marker", "Karla:wght@400;500;700", "'Permanent Marker'|'Karla'|'Karla'"],
+  ["machine", "Machine à écrire", "Courier+Prime:wght@400;700", "Courier+Prime:ital,wght@0,400;0,700;1,400", "'Courier Prime'|'Courier Prime'|'Courier Prime'"],
+  ["retro70", "Rétro 70s · Righteous", "Righteous", "Poppins:wght@400;500;600", "'Righteous'|'Poppins'|'Poppins'"],
+  ["deco", "Art déco · Poiret", "Poiret+One", "Josefin+Sans:wght@400;600;700", "'Poiret One'|'Josefin Sans'|'Josefin Sans'"],
+  ["gothique", "Gothique · Unifraktur", "UnifrakturCook:wght@700", "Libre+Baskerville:ital,wght@0,400;0,700;1,400", "'UnifrakturCook'|'Libre Baskerville'|'Libre Baskerville'"],
+  ["affiche", "Affiche · Archivo Black", "Archivo+Black", "Space+Grotesk:wght@400;500;700", "'Archivo Black'|'Space Grotesk'|'Space Grotesk'"],
+  ["galerie", "Galerie · Syne", "Syne:wght@500;700;800", "Work+Sans:wght@400;500;600", "'Syne'|'Work Sans'|'Work Sans'"],
+  ["rond", "Rond & joyeux · Fredoka", "Fredoka:wght@500;700", "Nunito:wght@400;600;800", "'Fredoka'|'Nunito'|'Nunito'"],
+  ["chic", "Gras chic · Abril", "Abril+Fatface", "Lato:wght@400;700", "'Abril Fatface'|'Lato'|'Lato'"],
+  ["industriel", "Industriel · Bebas", "Bebas+Neue", "Barlow:wght@400;500;600", "'Bebas Neue'|'Barlow'|'Barlow'"],
+  ["technique", "Technique · Space Mono", "Space+Mono:ital,wght@0,400;0,700;1,400", "Space+Mono:wght@400;700", "'Space Mono'|'Space Mono'|'Space Mono'"],
+  ["pixel", "Pixel · Pixelify", "Pixelify+Sans:wght@500;700", "Pixelify+Sans:wght@400;600", "'Pixelify Sans'|'Pixelify Sans'|'Pixelify Sans'"]
+];
+let fontsLoaded = false;
+function loadFonts() { if (fontsLoaded) return; fontsLoaded = true; const fam = [...new Set(FONTS.slice(1).flatMap(f => [f[2], f[3]]))].map(x => "family=" + x).join("&"); const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?" + fam + "&display=swap"; document.head.appendChild(l); }
+function applyFont(k) {
+  const f = FONTS.find(x => x[0] === k); if (!f) { k = ""; S.font = ""; }
+  let st = document.getElementById("font-css"); if (!st) { st = document.createElement("style"); st.id = "font-css"; document.head.appendChild(st); }
+  if (!k) { st.textContent = ""; document.documentElement.removeAttribute("data-font"); return; }
+  loadFonts(); const [d, b, m] = f[4].split("|"), fb = ",system-ui,sans-serif";
+  st.textContent = `html[data-font]:root:root:root:root:root{--display:${d}${fb};--body:${b}${fb};--mono:${m},ui-monospace,monospace}html[data-font] .brand b,html[data-font] .h1{font-family:var(--display)}`;
+  document.documentElement.setAttribute("data-font", k);
+}
 function skinPicker() {
   const b = document.createElement("button"); b.className = "skbtn"; b.type = "button"; b.title = "Changer de thème"; b.setAttribute("aria-label", "Changer de thème"); b.textContent = "🎨";
   const p = document.createElement("div"); p.className = "skp"; document.body.appendChild(b); document.body.appendChild(p);
-  const draw = () => { p.innerHTML = "<h4>Thème</h4>" + SKINS.map(x => `<button type="button" data-k="${x[0]}" class="${(S.skin || "") === x[0] ? "on" : ""}"><i style="background:linear-gradient(135deg,${x[3]} 50%,${x[2]} 50%)"></i>${x[1]}</button>`).join(""); };
+  const draw = () => { loadFonts(); p.innerHTML = "<h4>Thème</h4>" + SKINS.map(x => `<button type="button" data-k="${x[0]}" class="${(S.skin || "") === x[0] ? "on" : ""}"><i style="background:linear-gradient(135deg,${x[3]} 50%,${x[2]} 50%)"></i>${x[1]}</button>`).join("") + "<h4 style=\"margin-top:12px\">Typographie</h4>" + FONTS.map(f => `<button type="button" data-f="${f[0]}" class="${(S.font || "") === f[0] ? "on" : ""}" style="${f[0] ? "font-family:" + f[4].split("|")[0] + ",system-ui;font-size:16px" : ""}">${f[1]}</button>`).join(""); };
   b.addEventListener("click", e => { e.stopPropagation(); draw(); p.classList.toggle("open"); });
-  p.addEventListener("click", e => { e.stopPropagation(); const t = e.target.closest("button[data-k]"); if (!t) return; S.skin = t.dataset.k; save(); applySkin(S.skin); draw(); try { render(true); } catch (_) { } });
+  p.addEventListener("click", e => { e.stopPropagation(); const ft = e.target.closest("button[data-f]"); if (ft) { S.font = ft.dataset.f; save(); applyFont(S.font); draw(); try { render(true); } catch (_) { } return; } const t = e.target.closest("button[data-k]"); if (!t) return; S.skin = t.dataset.k; save(); applySkin(S.skin); draw(); try { render(true); } catch (_) { } });
   document.addEventListener("click", () => p.classList.remove("open"));
 }
-applySkin(S.skin); skinPicker();
+applySkin(S.skin); applyFont(S.font || ""); skinPicker();
 /* ───── easter eggs & bulles ───── */
 (function eggs() {
   const rain = (em, n) => { for (let i = 0; i < n; i++) { const e = document.createElement("span"); e.className = "rain"; e.textContent = em[i % em.length]; e.style.cssText = `left:${Math.random() * 96}vw;font-size:${22 + Math.random() * 26}px;animation-duration:${2.2 + Math.random() * 2.4}s;animation-delay:${Math.random() * .9}s`; document.body.appendChild(e); setTimeout(() => e.remove(), 6000); } };
