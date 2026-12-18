@@ -10,6 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NOURRIR">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
 <meta name="claude:search" content="Application de cuisine et de budget en français : répertoire de plus de 3 000 aliments avec saisons et hiérarchie, fiches techniques détaillées d'ingrédients (histoire, goût, conservation, prix), recettes sûres avec coût par portion, atelier de recettes, suivi des prix et planificateur de budget hebdomadaire. Navigation latérale numérotée et recherche rapide. Style fiche technique, proche d'un carnet de cuisine professionnel.">
@@ -123,6 +125,29 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.sm{padding:5px 10px;font-size:13px}
 .btn.danger{color:var(--bad);border-color:var(--line);background:transparent}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.ico{width:1.3em;height:1.3em;vertical-align:-.25em;flex:none}
+.nav a .n .ico{width:20px;height:20px}
+.dock .n .ico{width:22px;height:22px;display:block;margin:0 auto 2px}
+.mgrid .n .ico{width:24px;height:24px}
+.sa-dd{position:relative;max-width:560px}
+.sa-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:11px 14px;font:inherit;font-size:15px;cursor:pointer;border-radius:10px;text-align:left}
+.sa-btn[aria-expanded=true]{border-color:var(--accent)}
+.sa-pan{margin-top:6px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px}
+.sa-pan[hidden]{display:none}
+.sa-pan .in{width:100%;margin:0 0 6px}
+.sa-list{max-height:min(46vh,340px);overflow:auto;overscroll-behavior:contain}
+.sa-gh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:10px 8px 4px}
+.sa-row{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14.5px;padding:8px;border-radius:8px;cursor:pointer;text-align:left}
+.sa-row:hover,.sa-row:focus-visible{background:var(--soft)}
+.sa-row.on{background:var(--soft);font-weight:600}
+.sa-ck{width:18px;height:18px;border:1.5px solid var(--line);border-radius:5px;display:inline-grid;place-items:center;font-size:12px;flex:none;color:var(--on-accent)}
+.sa-row.on .sa-ck{background:var(--accent);border-color:var(--accent)}
+.sa-e{width:22px;text-align:center;flex:none}
+.sa-fiches{display:grid;gap:10px}
+.sa-det>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;flex-wrap:wrap}
+.sa-det>summary::-webkit-details-marker{display:none}
+.sa-det>summary::after{content:"▾";margin-left:auto;color:var(--mute)}
+.sa-det[open]>summary::after{content:"▴"}
 .chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:13.5px;cursor:pointer;color:var(--mute)}
 .chip:hover{color:var(--ink);border-color:var(--ink)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -1008,7 +1033,6 @@ details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:cen
 <script src="nut.js"></script>
 <script src="sportn.js"></script>
 <script src="kids.js"></script>
-<script src="pets.js"></script>
 <script src="appareils.js"></script>
 <script src="features.js"></script>
 <script src="sante.js"></script>

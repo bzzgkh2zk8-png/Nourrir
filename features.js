@@ -1,11 +1,11 @@
-/* NOURRIR — pages Sport, Enfants, Animaux, Partage. Chargé avant app.js ; utilise window.NZ exposé par app.js. */
+/* NOURRIR — pages Sport, Enfants, Partage. Chargé avant app.js ; utilise window.NZ exposé par app.js. */
 (function () {
 const V = window.NZ_VIEWS = {}, A = window.NZ_ACTS = {}, I = window.NZ_INS = {};
 const $ = s => document.querySelector(s);
 const E = s => window.NZ.esc(s);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
-const Z = { sp: { tab: "plan", sel: null, m: "", s: "", g: "" }, kd: { tab: "cuisiner", sel: null }, pt: { tab: "verif", q: "" } };
+const Z = { sp: { tab: "plan", sel: null, m: "", s: "", g: "" }, kd: { tab: "cuisiner", sel: null } };
 const link = (t, u) => u ? `<a class="link" href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(t)}</a>` : E(t);
 const tabs = (cur, list, act) => `<div class="chips" style="margin-bottom:18px">${list.map(t => `<button type="button" class="chip${cur === t[0] ? " on" : ""}" data-act="${act}" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>`;
 const macroLine = m => `<span class="tag">${m.kcal} kcal</span><span class="tag">P ${m.p} g</span><span class="tag">G ${m.g} g</span><span class="tag">L ${m.l} g</span>`;
@@ -174,29 +174,6 @@ A["kd-try"] = d => { const k = KX(); const o = k[d.f] = k[d.f] || { n: 0, l: 0 }
 A["kd-undo"] = d => { const o = KX()[d.f]; if (o && o.n > 0) o.n--; window.NZ.save(); window.NZ.render(true); };
 A["kd-like"] = d => { const k = KX(); const o = k[d.f] = k[d.f] || { n: 0, l: 0 }; o.l = o.l ? 0 : 1; window.NZ.save(); window.NZ.render(true); };
 
-/* ═════════════ CHIENS & CHATS ═════════════ */
-const PT = () => window.PETS;
-const stBadge = (k) => { const s = PT().st[k]; return `<span class="tag ${s[1]}">${s[0]}</span>`; };
-function ptRow(f) { return `<div class="card" style="gap:6px"><b>${E(f.n)}</b><div class="row" style="gap:8px;flex-wrap:wrap"><span>🐕 ${stBadge(f.c)}</span><span>🐈 ${stBadge(f.h)}</span></div><p style="margin:2px 0;font-size:14px">${E(f.w)}</p><p class="muted" style="font-size:12px;margin:0">Source : ${f.s === "general" ? E(PT().src.general[0]) : link(PT().src[f.s][0], PT().src[f.s][1])}</p></div>`; }
-function ptSearch() {
-  const q = Z.pt.q || "", P = window.NSearch.prep(q); if (!P.length) return '<p class="muted">Tape un aliment : chocolat, raisin, oignon, avocat…</p>';
-  const res = PT().foods.map(f => [f, window.NSearch.score(P, window.NSearch.N(f.n + " " + f.a.join(" ")), window.NSearch.N(f.n))]).filter(a => a[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 8).map(a => a[0]);
-  return res.length ? `<div class="grid gauto">${res.map(ptRow).join("")}</div>` : note("Pas dans la liste", "Cet aliment n'est pas dans la liste de NOURRIR. <b>L'absence n'est pas une preuve d'innocuité</b> : demande à ton vétérinaire, ou consulte la liste complète de l'ASPCA.", "");
-}
-V.animaux = function () {
-  const z = Z.pt, P = PT(), NZ = window.NZ;
-  const head = NZ.head("10", "Chiens & chats", "Ce qu'ils peuvent manger, et ce qui les met en danger", "Un vérificateur d'aliments toxiques pour les chiens et les chats, et des repères d'urgence. Pour les chats : friandises et compléments cuits, jamais de ration complète maison (onglet Recettes).");
-  let body = "";
-  if (z.tab === "verif") body = `<div class="bar"><input class="in" id="ptq" data-in="pt-q" type="search" placeholder="Chocolat, raisin, oignon, avocat, lys…" value="${E(z.q)}" aria-label="Chercher un aliment"></div><div id="ptres">${ptSearch()}</div>`;
-  else if (z.tab === "liste") body = ["t", "d"].map(k => { const l = P.foods.filter(f => f.c === k || f.h === k); return `<div class="sec"><h2>${P.st[k][0]} <small>${l.length}</small></h2><div class="grid gauto">${l.map(ptRow).join("")}</div></div>`; }).join("");
-  else if (z.tab === "quoi") body = `<p class="muted" style="max-width:70ch">En petite quantité, nature, cuit, sans sel ni sauce. Les friandises ne devraient pas dépasser environ 10 % de la ration (repère courant).</p><div class="grid gauto">${P.foods.filter(f => f.c === "m" || f.h === "m").filter(f => f.c !== "t" && f.h !== "t").map(ptRow).join("")}</div>`;
-  else if (z.tab === "recettes") body = `<div class="note" style="margin-bottom:16px"><div><div class="lab" style="margin-bottom:6px">Chats : friandises et compléments, pas de ration complète</div><ul style="padding-left:20px;line-height:1.6;margin:0">${P.recipesNote.map(x => `<li>${E(x)}</li>`).join("")}</ul></div></div><div class="grid gauto">${P.recipes.map(r => `<div class="card" style="gap:6px"><div class="row" style="gap:6px"><span class="tag acc">${E(r.k)}</span></div><h3 style="margin:6px 0 2px">${E(r.n)}</h3><p class="muted" style="margin:0;font-size:13.5px">${E(r.po)}</p><p style="margin:6px 0 2px;font-size:14px"><b>Ingrédients :</b> ${r.i.map(E).join(", ")}</p><ol style="padding-left:18px;font-size:14px;margin:4px 0">${r.e.map(x => `<li>${E(x)}</li>`).join("")}</ol><p class="muted" style="font-size:13px;margin:4px 0 0">${E(r.t)}</p></div>`).join("")}</div><div class="sec"><h2>À ne pas faire</h2><ul style="line-height:1.7">${P.recipesNo.map(x => `<li>${E(x)}</li>`).join("")}</ul><h2 style="margin-top:20px">Sources</h2><ul style="line-height:1.8">${P.recipesSrc.map(l => `<li>${link(l[0], l[1])}</li>`).join("")}</ul></div>`;
-  else if (z.tab === "urgence") body = `<div class="note" style="margin-bottom:16px"><div><div class="lab" style="margin-bottom:6px">Si ton animal a mangé quelque chose de dangereux</div><ol style="padding-left:20px;line-height:1.7;margin:0">${P.urgence.map(x => `<li>${E(x)}</li>`).join("")}</ol></div></div><p class="muted">${E(P.usa)}</p>`;
-  else body = `<ul style="line-height:1.7;max-width:75ch">${P.base.map(x => `<li style="margin-bottom:8px">${E(x)}</li>`).join("")}</ul><p>${link("FEDIAF : lignes directrices nutritionnelles", "https://europeanpetfood.org/nutritional-guidelines")}</p>`;
-  return head + `<div class="note" style="margin-bottom:18px"><div><div class="lab" style="margin-bottom:4px">Pas un avis vétérinaire</div><p>Ces informations ne remplacent pas ton vétérinaire. En cas de doute ou de symptôme, appelle-le tout de suite. Les chats et les chiens ne réagissent pas de la même façon : chaque ligne indique les deux.</p></div></div>` + tabs(z.tab, [["verif", "🔍 Vérifier un aliment"], ["liste", "⚠️ Liste à éviter"], ["quoi", "✅ Ce qu'ils peuvent manger"], ["recettes", "🐈 Recettes pour chats"], ["urgence", "🚑 Urgence"], ["base", "📋 Alimentation de base"]], "pt-tab") + body;
-};
-A["pt-tab"] = d => { Z.pt.tab = d.v; window.NZ.render(true); };
-I["pt-q"] = t => { Z.pt.q = t.value; const r = $("#ptres"); if (r) r.innerHTML = ptSearch(); };
 
 /* ═════════════ CUISSON : choix d'appareils (sans photo) ═════════════ */
 const APPS = () => window.APPAREILS || [], appById = id => APPS().find(a => a[0] === id);

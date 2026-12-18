@@ -223,7 +223,7 @@ needs: [
   tips: ["À limiter : bière et alcools forts, abats, gibier, anchois, sardine, fruits de mer, boissons sucrées au fructose (sodas, jus industriels).", "Un jeûne prolongé ou un régime très restrictif peut déclencher une crise : à éviter."],
   care: ["Crise douloureuse (surtout au gros orteil) : consulter. Le traitement de fond se discute avec le médecin."] },
 /* ───────── ÉTAPES DE VIE ───────── */
-{ id: "grossesse", g: "femme", n: "Grossesse et allaitement", e: "🤰", al: "enceinte listeria toxoplasmose bebe", ev: "forte", src: ["afssa", "has", "anses"],
+{ id: "grossesse", g: "vie", n: "Grossesse et allaitement", e: "🤰", al: "enceinte listeria toxoplasmose bebe", ev: "forte", src: ["afssa", "has", "anses"],
   lead: "Les besoins en calories n'augmentent que modestement (surtout au 3e trimestre) mais ceux en nutriments augmentent nettement en folates, fer, iode, vitamine D et DHA. Surtout, certains aliments sont à écarter à cause de la listériose, de la toxoplasmose et du mercure.",
   foods: [["Légumes verts, légumineuses, agrumes", "Folates."], ["Poissons cuits, 2 portions par semaine dont un gras", "Iode, DHA ; éviter espadon, marlin, requin, lamproie."], ["Viande bien cuite, légumineuses, œufs bien cuits", "Fer et protéines."], ["Laitages pasteurisés, fromages à pâte pressée cuite", "Calcium, sans risque de listeria."], ["Sel iodé", "À la maison, en remplacement du sel ordinaire."]],
   kw: ["epinard", "lentille", "pois chiche", "orange", "saumon", "sardine", "cabillaud", "oeuf", "yaourt", "comte", "emmental", "boeuf", "poulet"],
