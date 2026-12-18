@@ -34,3 +34,5 @@ Textes de l'encyclopédie issus de Wikipédia, sous licence CC BY-SA 4.0 (https:
 Base NOURRIR (21 thèmes, Plats du monde, Sport, Atelier, Sans porc, Liste de courses, quiz express) + ajouts : Botanique, 78 reconstitutions historiques sourcées (Reconstitutions historiques), plan sport, Enfants, Chiens & chats, Partage, 65 appareils de cuisson, 1 387 aliments en plus, quiz culture, installation sur téléphone. Aucune clé d'API.
 
 v12 : Recettes d'époque et Archéologie expérimentale fusionnées en une page à onglets ; Botanique avec 6 plantes animées ; 18 typographies au choix dans le menu 🎨.
+
+v13 : page Santé (32 fiches besoins, saisons, antioxydants, interactions médicaments, idées reçues, sources).

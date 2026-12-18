@@ -113,7 +113,7 @@ function spark(h) {
 }
 
 /* ───── navigation ───── */
-const PAGES = [["accueil", "Accueil", "Accueil"], ["repertoire", "Ingrédients", "Fiches"], ["recettes", "Recettes", "Recettes"], ["liste", "Liste de courses", "Courses"], ["assistant", "J'ai ça chez moi", "Assistant"], ["plats", "Plats du monde", "Plats"], ["sport", "Sport", "Sport"], ["plansport", "Mon plan sport", "Plan sport"], ["enfants", "Enfants", "Enfants"], ["animaux", "Chiens & chats", "Animaux"], ["decouvrir", "Découvrir", "Découvrir"], ["carnet", "Carnet", "Carnet"], ["atelier", "Archéologie expérimentale", "Archéo"], ["cuisson", "Cuisson", "Cuisson"], ["prix", "Prix", "Prix"], ["budget", "Budget", "Budget"], ["partage", "Partager & sauvegarder", "Partage"]];
+const PAGES = [["accueil", "Accueil", "Accueil"], ["repertoire", "Ingrédients", "Fiches"], ["recettes", "Recettes", "Recettes"], ["liste", "Liste de courses", "Courses"], ["assistant", "J'ai ça chez moi", "Assistant"], ["plats", "Plats du monde", "Plats"], ["sport", "Sport", "Sport"], ["plansport", "Mon plan sport", "Plan sport"], ["enfants", "Enfants", "Enfants"], ["animaux", "Chiens & chats", "Animaux"], ["sante", "Santé & besoins", "Santé"], ["decouvrir", "Découvrir", "Découvrir"], ["carnet", "Carnet", "Carnet"], ["atelier", "Archéologie expérimentale", "Archéo"], ["cuisson", "Cuisson", "Cuisson"], ["prix", "Prix", "Prix"], ["budget", "Budget", "Budget"], ["partage", "Partager & sauvegarder", "Partage"]];
 function route() { const h = location.hash.slice(1) || "accueil";
   if (h === "catalogue") return { k: "repertoire" };
   if (h === "fiches") return { k: "fiches" };
@@ -1330,7 +1330,7 @@ applySkin(S.skin); applyFont(S.font || ""); skinPicker();
   document.addEventListener("input", e => { const v = ((e.target && e.target.value) || "").toLowerCase().trim(); if (["aero", "frutiger", "bulles", "windows vista"].includes(v)) { rain(["🫧"], 30); toast("🫧 Bienvenue en 2007"); if (S.skin !== "frutiger") { S.skin = "frutiger"; save(); applySkin("frutiger"); } } else if (v === "poisson" || v === "miam") { rain(["🍣", "🐟", "🍤"], 18); toast("🍣 Miam"); } });
   document.addEventListener("keydown", e => { kon = e.key.toLowerCase() === KON[kon].toLowerCase() ? kon + 1 : 0; if (kon === KON.length) { kon = 0; toast("🍕 Mode buffet !"); rain(["🍕", "🥐", "🍓", "🥑", "🍣", "🧀", "🍩"], 36); } });
 })();
-window.NZ = { get S() { return S; }, F, save, render, esc, toast, byId, ING, allRec, eur, nf, head, norm, recById, get CAT() { return CAT; }, CATBY, fridgeList: () => Object.values(byId).filter(x => !x.cat).sort((a, b) => a.n.localeCompare(b.n, "fr")) };
+window.NZ = { get S() { return S; }, recCard, F, save, render, esc, toast, byId, ING, allRec, eur, nf, head, norm, recById, get CAT() { return CAT; }, CATBY, fridgeList: () => Object.values(byId).filter(x => !x.cat).sort((a, b) => a.n.localeCompare(b.n, "fr")) };
 if (window.NZ_BOOT) window.NZ_BOOT();
 window.addEventListener("hashchange", () => render());
 render(); loadCat(); loadWiki(); initCaps();
