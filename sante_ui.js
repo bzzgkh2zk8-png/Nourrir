@@ -33,7 +33,7 @@ const prof = () => { const S = window.NZ.S; if (!Array.isArray(S.sante)) S.sante
 const needBy = id => SA().needs.find(n => n.id === id);
 const PREG = ["grossesse", "preconception", "allaitement"];
 const badOf = x => x.bad || (PREG.includes(x.id) ? NOGOOD_PREG : null);
-const QUICK = ["fer", "tension", "sommeil", "cholesterol", "fatigue", "grossesse", "endometriose"];
+const QUICK = ["fer", "vitd", "calcium", "magnesium", "omega3", "tension", "cholesterol", "sommeil"];
 
 /* liste déroulante : une seule ligne par fiche, titres de groupe minuscules */
 function listRows() {
@@ -55,7 +55,7 @@ function ficheBody(x) {
 }
 function results() {
   const p = prof().map(needBy).filter(Boolean);
-  if (!p.length) return `<div class="empty">Ouvre la liste ci-dessus et coche une ou plusieurs fiches : fer, tension, grossesse, sommeil… Les plats et les précautions se combinent.</div>
+  if (!p.length) return `<div class="empty">Ouvre la liste ci-dessus et coche une ou plusieurs fiches : les plats et les précautions se combinent. Besoins les plus courants :</div>
     <div class="chips" style="margin-top:12px">${QUICK.map(id => needBy(id)).filter(Boolean).map(x => `<button type="button" class="chip" data-act="sa-pick" data-v="${x.id}">${x.e} ${E(x.n)}</button>`).join("")}</div>`;
   const used = p.filter(x => !x.norec), kw = [...new Set(used.flatMap(x => x.kw))], bad = [...new Set(used.flatMap(x => badOf(x) || []))], norec = p.filter(x => x.norec);
   const srcs = [...new Set(p.flatMap(x => x.src || []))], S = SA();
@@ -70,7 +70,7 @@ const countLbl = () => { const n = prof().length; return n ? n + " fiche" + (n >
 function chipsSel() { const p = prof().map(needBy).filter(Boolean); return p.length ? p.map(x => `<button type="button" class="chip on" data-act="sa-pick" data-v="${x.id}" title="Retirer" aria-label="Retirer ${E(x.n)}">${x.e} ${E(x.n)} ✕</button>`).join("") + `<button type="button" class="link" style="background:none;border:0;cursor:pointer" data-act="sa-clear">Tout retirer</button>` : ""; }
 function viewBesoins() {
   return `<div class="sa-dd"><button type="button" class="sa-btn" id="sabtn" data-act="sa-toggle" aria-expanded="${!!Z.open}" aria-haspopup="listbox"><span id="sacount">${E(countLbl())}</span><span class="sa-car" aria-hidden="true">${Z.open ? "▴" : "▾"}</span></button>
-  <div class="sa-pan" id="sapan"${Z.open ? "" : " hidden"}><input class="in" id="saq" data-in="sa-q" type="search" placeholder="Chercher : fer, sommeil, endométriose…" value="${E(Z.q)}" aria-label="Chercher une fiche"><div class="sa-list" id="salist" role="listbox" aria-multiselectable="true">${listRows()}</div></div></div>
+  <div class="sa-pan" id="sapan"${Z.open ? "" : " hidden"}><input class="in" id="saq" data-in="sa-q" type="search" placeholder="Chercher une fiche : fer, sommeil, tension…" value="${E(Z.q)}" aria-label="Chercher une fiche"><div class="sa-list" id="salist" role="listbox" aria-multiselectable="true">${listRows()}</div></div></div>
   <div class="chips" id="sachips" style="margin:12px 0 4px">${chipsSel()}</div><div id="sares" style="margin-top:14px">${results()}</div>`;
 }
 function viewSaison() {
@@ -111,7 +111,7 @@ V.sante = function () {
   const T = [["besoins", "Mes besoins"], ["saison", "Saisons"], ["anti", "Antioxydants"], ["medic", "Médicaments"], ["mythes", "Idées reçues"], ["sources", "Sources"]];
   const body = Z.tab === "besoins" ? viewBesoins() : Z.tab === "saison" ? viewSaison() : Z.tab === "anti" ? viewAnti() : Z.tab === "medic" ? viewMedic() : Z.tab === "mythes" ? viewMythes() : viewSources();
   return window.NZ.head("13", "Santé", "Manger selon tes besoins", "Carences, saisons, tension, cholestérol, sommeil, grossesse, antioxydants : ce qui est démontré, ce qui est une piste, et ce qui est un mythe. Avec des plats du catalogue pour chaque besoin.") +
-    note("Repères généraux, pas un avis médical", E(SA().cadre), "") +
+    `<details class="sa-warn"><summary>Repères généraux à lire avec curiosité, pas un avis médical <span>en savoir plus</span></summary><p>${E(SA().cadre)}</p></details>`+
     `<div class="chips" style="margin-bottom:18px">${T.map(t => `<button type="button" class="chip${Z.tab === t[0] ? " on" : ""}" data-act="sa-tab" data-v="${t[0]}">${t[1]}</button>`).join("")}</div>` + body;
 };
 const refresh = () => { const $ = id => document.getElementById(id), c = $("sacount"), ch = $("sachips"), r = $("sares"), l = $("salist"); if (c) c.textContent = countLbl(); if (ch) ch.innerHTML = chipsSel(); if (r) r.innerHTML = results(); if (l) { const t = l.scrollTop; l.innerHTML = listRows(); l.scrollTop = t; } };
