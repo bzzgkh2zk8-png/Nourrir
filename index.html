@@ -927,6 +927,11 @@ html[data-skin=botanique] .botan.pf{left:0;top:30%;width:min(14vw,190px);height:
 }
 details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary h2{margin:0}details.fold>summary::after{content:"▾";margin-left:auto;color:var(--mute);font-size:20px;padding:6px 10px}details.fold[open]>summary::after{content:"▴"}details.fold>.chips{margin-top:14px}
 .cfold{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:6px}
+/* mobile : jamais de texte coupé dans les tuiles, icônes du bas alignées (tous thèmes) */
+.tile{min-width:0;overflow:hidden}
+.tile b{font-size:clamp(13px,4vw,16px)!important;line-height:1.18!important;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;max-width:100%;min-width:0}
+.diet,.quick a{min-width:0}
+@media(max-width:820px){.dock .n{display:flex!important;align-items:center;justify-content:center;height:30px;line-height:1}.dock .n .ico{margin:0}}
 </style>
 </head>
 <script>try{var s=JSON.parse(localStorage.getItem("miseenplace.v1")||"{}");if(s.skin)document.documentElement.setAttribute("data-skin",s.skin)}catch(e){}</script>
